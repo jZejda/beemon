@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // Na hostingu musí cron každou minutu spouštět `php artisan schedule:run`.
 Schedule::command('beemon:check-devices')->hourly();
+Schedule::command('beemon:check-weight-drops')->everyFifteenMinutes();
