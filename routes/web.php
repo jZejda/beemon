@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\DeviceController;
 use App\Http\Controllers\Tenant\HarvestController;
+use App\Http\Controllers\Tenant\HiveCompareController;
 use App\Http\Controllers\Tenant\HiveController;
 use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
@@ -37,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('hives', [HiveController::class, 'index'])->name('hives.index');
         Route::post('hives', [HiveController::class, 'store'])->name('hives.store');
+        Route::get('hives/compare', HiveCompareController::class)->name('hives.compare');
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');

@@ -84,7 +84,7 @@ lint: ## Pint: jen ukáže chyby stylu
 lint-fix: ## Pint: opraví styl změněných souborů
 	@$(PINT) --dirty
 
-check: lint types test ## Styl, typy a testy dohromady
+check: lint types build test ## Styl, typy, build a testy dohromady (testy stránek potřebují sestavený frontend)
 
 ## —— Aplikace ——————————————————————————————————————————————————————
 sync-roles: ## Znovu nastaví oprávnění výchozích rolí ve všech včelařstvích

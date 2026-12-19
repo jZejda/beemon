@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { HiveTable } from '@/components/hive-table';
 import type { HiveRow } from '@/components/hive-table';
@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { index, store } from '@/routes/hives';
+import { compare, index, store } from '@/routes/hives';
 import type { Auth } from '@/types';
 
 type Props = { hives: HiveRow[]; locations: { id: number; name: string }[] };
@@ -21,7 +21,14 @@ export default function Hives({ hives, locations }: Props) {
         <>
             <Head title="Úly" />
             <div className="space-y-8 p-4">
-                <Heading title="Úly" description="Přehled úlů a jejich poslední váhy." />
+                <div className="flex items-start justify-between gap-4">
+                    <Heading title="Úly" description="Přehled úlů a jejich poslední váhy." />
+                    {hives.length > 1 && (
+                        <Button variant="outline" asChild>
+                            <Link href={compare()}>Porovnat úly</Link>
+                        </Button>
+                    )}
+                </div>
 
                 {canManage && (
                     <Card>
