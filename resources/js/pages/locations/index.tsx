@@ -2,6 +2,7 @@ import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { LocationsMap } from '@/components/locations-map';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -25,6 +26,21 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
     }>().props;
     const canManage = auth.can.includes('locations.manage');
     const [editingId, setEditingId] = useState<number | null>(null);
+    // Souřadnice nového stanoviště: vyplní se kliknutím do mapy, nebo ručně.
+    const [lat, setLat] = useState('');
+    const [lng, setLng] = useState('');
+    const latNum = Number(lat);
+    const lngNum = Number(lng);
+    const picked =
+        lat !== '' &&
+        lng !== '' &&
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum)
+            ? { lat: latNum, lng: lngNum }
+            : null;
+    const withCoords = locations.filter(
+        (l) => l.latitude && l.longitude,
+    ).length;
 
     return (
         <>
@@ -34,6 +50,28 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                     title="Stanoviště"
                     description="Místa, kde stojí úly."
                 />
+
+                <div className="space-y-2">
+                    <LocationsMap
+                        locations={locations}
+                        picked={canManage ? picked : null}
+                        onPick={
+                            canManage
+                                ? (la, lo) => {
+                                      setLat(la.toFixed(5));
+                                      setLng(lo.toFixed(5));
+                                  }
+                                : undefined
+                        }
+                    />
+                    <p className="text-xs text-muted-foreground">
+                        {withCoords === 0
+                            ? 'Žádné stanoviště zatím nemá souřadnice.'
+                            : `Na mapě je ${withCoords} z ${locations.length} stanovišť.`}
+                        {canManage &&
+                            ' Kliknutím do mapy vyplníš souřadnice nového stanoviště.'}
+                    </p>
+                </div>
 
                 {canManage && (
                     <Card>
@@ -45,6 +83,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                 {...store.form()}
                                 options={{ preserveScroll: true }}
                                 resetOnSuccess
+                                onSuccess={() => {
+                                    setLat('');
+                                    setLng('');
+                                }}
                                 className="grid gap-4 md:grid-cols-5 md:items-end"
                             >
                                 {({ processing, errors }) => (
@@ -67,6 +109,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                                 name="latitude"
                                                 inputMode="decimal"
                                                 placeholder="49.1951"
+                                                value={lat}
+                                                onChange={(e) =>
+                                                    setLat(e.target.value)
+                                                }
                                             />
                                             <InputError
                                                 message={errors.latitude}
@@ -81,6 +127,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                                 name="longitude"
                                                 inputMode="decimal"
                                                 placeholder="16.6068"
+                                                value={lng}
+                                                onChange={(e) =>
+                                                    setLng(e.target.value)
+                                                }
                                             />
                                             <InputError
                                                 message={errors.longitude}

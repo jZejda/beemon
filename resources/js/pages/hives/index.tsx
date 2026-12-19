@@ -1,5 +1,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
+import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import { HiveTable } from '@/components/hive-table';
 import type { HiveRow } from '@/components/hive-table';
 import InputError from '@/components/input-error';
@@ -14,7 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { compare, index, store } from '@/routes/hives';
+import { compare, index, labels, store } from '@/routes/hives';
 import type { Auth } from '@/types';
 
 type Props = { hives: HiveRow[]; locations: { id: number; name: string }[] };
@@ -22,6 +24,7 @@ type Props = { hives: HiveRow[]; locations: { id: number; name: string }[] };
 export default function Hives({ hives, locations }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const canManage = auth.can.includes('hives.manage');
+    const [editing, setEditing] = useState<HiveRow | null>(null);
 
     return (
         <>
@@ -32,11 +35,18 @@ export default function Hives({ hives, locations }: Props) {
                         title="Úly"
                         description="Přehled úlů a jejich poslední váhy."
                     />
-                    {hives.length > 1 && (
-                        <Button variant="outline" asChild>
-                            <Link href={compare()}>Porovnat úly</Link>
-                        </Button>
-                    )}
+                    <div className="flex gap-2">
+                        {hives.length > 0 && (
+                            <Button variant="outline" asChild>
+                                <Link href={labels()}>Štítky s QR</Link>
+                            </Button>
+                        )}
+                        {hives.length > 1 && (
+                            <Button variant="outline" asChild>
+                                <Link href={compare()}>Porovnat úly</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {canManage && (
@@ -54,7 +64,7 @@ export default function Hives({ hives, locations }: Props) {
                                     {...store.form()}
                                     options={{ preserveScroll: true }}
                                     resetOnSuccess
-                                    className="grid gap-4 md:grid-cols-4 md:items-end"
+                                    className="grid gap-4 md:grid-cols-5 md:items-end"
                                 >
                                     {({ processing, errors }) => (
                                         <>
@@ -69,6 +79,19 @@ export default function Hives({ hives, locations }: Props) {
                                                 />
                                                 <InputError
                                                     message={errors.name}
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="code">
+                                                    Označení
+                                                </Label>
+                                                <Input
+                                                    id="code"
+                                                    name="code"
+                                                    placeholder="A-12"
+                                                />
+                                                <InputError
+                                                    message={errors.code}
                                                 />
                                             </div>
                                             <div className="grid gap-2">
@@ -110,7 +133,15 @@ export default function Hives({ hives, locations }: Props) {
                     </Card>
                 )}
 
-                <HiveTable hives={hives} />
+                <HiveTable
+                    hives={hives}
+                    onEdit={canManage ? setEditing : undefined}
+                />
+                <HiveEditDialog
+                    hive={editing}
+                    locations={locations}
+                    onClose={() => setEditing(null)}
+                />
             </div>
         </>
     );

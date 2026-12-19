@@ -31,7 +31,7 @@ class RecordController extends Controller
     {
         Gate::authorize(TenantPermission::HivesView->value);
 
-        return response()->json(['data' => Hive::with('location:id,name')->orderBy('name')->get(['id', 'name', 'location_id'])]);
+        return response()->json(['data' => Hive::with('location:id,name')->orderBy('name')->get(['id', 'name', 'code', 'description', 'location_id'])]);
     }
 
     public function harvests(Request $request): JsonResponse

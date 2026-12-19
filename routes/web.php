@@ -6,6 +6,7 @@ use App\Http\Controllers\Tenant\DeviceController;
 use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveCompareController;
 use App\Http\Controllers\Tenant\HiveController;
+use App\Http\Controllers\Tenant\HiveScanController;
 use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\SeasonController;
@@ -19,6 +20,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Výběr včelařství (uživatel může patřit do více)
     Route::get('tenants/select', [TenantSelectController::class, 'show'])->name('tenants.select');
     Route::post('tenants/select', [TenantSelectController::class, 'store'])->name('tenants.switch');
+
+    // Cíl QR kódu na úlu: přepne včelařství a otevře úl (přihlášený člen)
+    Route::get('h/{token}', HiveScanController::class)->where('token', '[a-z0-9]{16}')->name('hives.scan');
 
     // Správa platformy
     Route::middleware('super_admin')->prefix('admin')->name('admin.')->group(function () {
@@ -42,6 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('hives', [HiveController::class, 'index'])->name('hives.index');
         Route::post('hives', [HiveController::class, 'store'])->name('hives.store');
         Route::get('hives/compare', HiveCompareController::class)->name('hives.compare');
+        Route::get('hives/labels', [HiveController::class, 'labels'])->name('hives.labels');
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');

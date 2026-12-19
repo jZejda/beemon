@@ -1,4 +1,5 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     CartesianGrid,
     Legend,
@@ -9,7 +10,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import Heading from '@/components/heading';
+import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -24,12 +25,7 @@ import {
     store as storeDevice,
     update as updateDevice,
 } from '@/routes/devices';
-import {
-    destroy as destroyHive,
-    index,
-    show,
-    update as updateHive,
-} from '@/routes/hives';
+import { destroy as destroyHive, index, show, labels } from '@/routes/hives';
 import type { Auth } from '@/types';
 
 type Point = { t: string; weight_g: number; temperature_c: number | null };
@@ -45,8 +41,11 @@ type Props = {
     hive: {
         id: number;
         name: string;
-        note: string | null;
+        code: string | null;
+        description: string | null;
+        location_id: number;
         location: { id: number; name: string } | null;
+        qr_url: string;
     };
     locations: { id: number; name: string }[];
     range: '24h' | '7d' | '30d';
@@ -72,6 +71,7 @@ export default function HiveShow({
     const { auth } = usePage<{ auth: Auth }>().props;
     const canDevices = auth.can.includes('devices.manage');
     const canManage = auth.can.includes('hives.manage');
+    const [editing, setEditing] = useState(false);
 
     const first = points[0];
     const last = points[points.length - 1];
@@ -86,14 +86,46 @@ export default function HiveShow({
         <>
             <Head title={hive.name} />
             <div className="space-y-8 p-4">
-                <Heading
-                    title={hive.name}
-                    description={
-                        hive.location
-                            ? `Stanoviště: ${hive.location.name}`
-                            : undefined
-                    }
-                />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-2">
+                        <div>
+                            <h2 className="text-xl font-semibold tracking-tight">
+                                {hive.name}
+                            </h2>
+                            {hive.location && (
+                                <p className="text-sm text-muted-foreground">
+                                    Stanoviště: {hive.location.name}
+                                </p>
+                            )}
+                        </div>
+                        {hive.code && (
+                            <Badge variant="secondary" className="font-mono">
+                                {hive.code}
+                            </Badge>
+                        )}
+                        {hive.description && (
+                            <p className="max-w-prose text-sm whitespace-pre-line text-muted-foreground">
+                                {hive.description}
+                            </p>
+                        )}
+                    </div>
+                    <div className="flex gap-2">
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={labels.url({
+                                    query: { hives: [hive.id] },
+                                })}
+                            >
+                                Štítek s QR
+                            </Link>
+                        </Button>
+                        {canManage && (
+                            <Button onClick={() => setEditing(true)}>
+                                Upravit
+                            </Button>
+                        )}
+                    </div>
+                </div>
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">
@@ -408,74 +440,6 @@ export default function HiveShow({
                 </Card>
 
                 {canManage && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Upravit úl</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <Form
-                                {...updateHive.form(hive.id)}
-                                options={{ preserveScroll: true }}
-                                className="grid gap-4 md:grid-cols-4 md:items-end"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="hive-name">
-                                                Název
-                                            </Label>
-                                            <Input
-                                                id="hive-name"
-                                                name="name"
-                                                defaultValue={hive.name}
-                                                required
-                                            />
-                                            <InputError message={errors.name} />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="hive-location">
-                                                Stanoviště
-                                            </Label>
-                                            <select
-                                                id="hive-location"
-                                                name="location_id"
-                                                defaultValue={hive.location?.id}
-                                                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                                            >
-                                                {locations.map((l) => (
-                                                    <option
-                                                        key={l.id}
-                                                        value={l.id}
-                                                    >
-                                                        {l.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <InputError
-                                                message={errors.location_id}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="hive-note">
-                                                Poznámka
-                                            </Label>
-                                            <Input
-                                                id="hive-note"
-                                                name="note"
-                                                defaultValue={hive.note ?? ''}
-                                            />
-                                        </div>
-                                        <Button disabled={processing}>
-                                            Uložit
-                                        </Button>
-                                    </>
-                                )}
-                            </Form>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {canManage && (
                     <div>
                         <Button
                             variant="outline"
@@ -494,6 +458,22 @@ export default function HiveShow({
                     </div>
                 )}
             </div>
+
+            <HiveEditDialog
+                hive={
+                    editing
+                        ? {
+                              id: hive.id,
+                              name: hive.name,
+                              code: hive.code,
+                              description: hive.description,
+                              location_id: hive.location_id,
+                          }
+                        : null
+                }
+                locations={locations}
+                onClose={() => setEditing(false)}
+            />
         </>
     );
 }

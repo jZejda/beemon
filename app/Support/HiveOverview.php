@@ -33,6 +33,8 @@ class HiveOverview
                 return [
                     'id' => $hive->id,
                     'name' => $hive->name,
+                    'code' => $hive->code,
+                    'description' => $hive->description,
                     'location_id' => $hive->location_id,
                     'location' => $hive->location?->name,
                     'weight_g' => $latest?->weight_g,

@@ -20,16 +20,17 @@ class NameResolver
 
     public static function hive(string|int $value, ?Location $in = null): Hive
     {
-        return self::find(Hive::query()->when($in, fn (Builder $q) => $q->where('location_id', $in->id)), $value, 'úl');
+        return self::find(Hive::query()->when($in, fn (Builder $q) => $q->where('location_id', $in->id)), $value, 'úl', ['code']);
     }
 
     /**
      * @template TModel of Model
      *
      * @param  Builder<TModel>  $query
+     * @param  list<string>  $alsoExact  další sloupce, ve kterých se hledá přesná shoda (např. označení úlu)
      * @return TModel
      */
-    private static function find(Builder $query, string|int $value, string $label): Model
+    private static function find(Builder $query, string|int $value, string $label, array $alsoExact = []): Model
     {
         $value = trim((string) $value);
 
@@ -41,7 +42,12 @@ class NameResolver
             return $byId;
         }
 
-        $exact = (clone $query)->where('name', $value)->get();
+        $exact = (clone $query)->where(function (Builder $q) use ($value, $alsoExact) {
+            $q->where('name', $value);
+            foreach ($alsoExact as $column) {
+                $q->orWhere($column, $value);
+            }
+        })->get();
         if ($exact->count() === 1) {
             return $exact->first();
         }

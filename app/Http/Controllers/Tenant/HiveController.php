@@ -33,6 +33,28 @@ class HiveController extends Controller
         ]);
     }
 
+    /** Tisknutelné štítky s QR kódem: všechny úly, nebo jen vybrané (?hives[]=ID). */
+    public function labels(Request $request): Response
+    {
+        Gate::authorize(TenantPermission::HivesView->value);
+
+        $ids = collect($request->query('hives', []))->map(fn ($id) => (int) $id)->filter();
+
+        $hives = Hive::with('location:id,name')
+            ->when($ids->isNotEmpty(), fn ($q) => $q->whereIn('id', $ids->all()))
+            ->orderBy('name')->limit(300)->get();
+
+        return Inertia::render('hives/labels', [
+            'labels' => $hives->map(fn (Hive $h) => [
+                'id' => $h->id,
+                'name' => $h->name,
+                'code' => $h->code,
+                'location' => $h->location?->name,
+                'qr_url' => $h->qrUrl(),
+            ])->values(),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize(TenantPermission::HivesManage->value);
@@ -49,7 +71,7 @@ class HiveController extends Controller
         $range = array_key_exists($request->query('range'), self::RANGES) ? $request->query('range') : '7d';
 
         return Inertia::render('hives/show', [
-            'hive' => $hive->load('location:id,name')->only(['id', 'name', 'note', 'location_id', 'location']),
+            'hive' => $hive->load('location:id,name')->only(['id', 'name', 'code', 'description', 'location_id', 'location']) + ['qr_url' => $hive->qrUrl()],
             'locations' => Location::orderBy('name')->get(['id', 'name']),
             'range' => $range,
             'points' => $this->points($hive, self::RANGES[$range]),
@@ -63,7 +85,7 @@ class HiveController extends Controller
     {
         Gate::authorize(TenantPermission::HivesManage->value);
 
-        $hive->update($this->validated($request));
+        $hive->update($this->validated($request, $hive));
 
         return back();
     }
@@ -78,11 +100,15 @@ class HiveController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Hive $hive = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'note' => ['nullable', 'string', 'max:2000'],
+            // Označení na štítku, v rámci včelařství jedinečné (ignoruje se u prázdného).
+            'code' => ['nullable', 'string', 'max:50', Rule::unique('hives', 'code')
+                ->where('tenant_id', app(TenantManager::class)->id())
+                ->ignore($hive?->id)],
+            'description' => ['nullable', 'string', 'max:2000'],
             // Vazba na stanoviště jen v rámci včelařství (Location má tenant scope).
             'location_id' => ['required', Rule::exists('locations', 'id')->where('tenant_id', app(TenantManager::class)->id())],
         ]);

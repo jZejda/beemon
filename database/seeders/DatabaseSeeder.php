@@ -47,7 +47,12 @@ class DatabaseSeeder extends Seeder
         $louka = Location::create(['name' => 'Louka u lesa', 'latitude' => 49.2100, 'longitude' => 16.5800]);
 
         foreach ([['Úl 1', $zahrada, 38000], ['Úl 2', $zahrada, 41000], ['Úl 3', $louka, 36000]] as $i => [$name, $location, $base]) {
-            $hive = Hive::create(['name' => $name, 'location_id' => $location->id]);
+            $hive = Hive::create([
+                'name' => $name,
+                'code' => sprintf('U-%02d', $i + 1),
+                'description' => 'Ukázkový úl, silné včelstvo.',
+                'location_id' => $location->id,
+            ]);
             $device = new Device(['name' => 'Váha '.($i + 1), 'hive_id' => $hive->id, 'active' => true]);
             $key = $device->issueKey();
             $device->last_seen_at = now();

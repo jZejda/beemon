@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tool;
 
 #[Name('list_hives')]
-#[Description('Vypíše úly, volitelně jen z jednoho stanoviště.')]
+#[Description('Vypíše úly včetně označení na štítku (kód v hranatých závorkách), volitelně jen z jednoho stanoviště. Úl jde dohledat i podle označení.')]
 class ListHives extends Tool
 {
     public function handle(Request $request): Response
@@ -32,7 +32,7 @@ class ListHives extends Tool
         $rows = Hive::with('location:id,name')
             ->when($location instanceof Location, fn ($q) => $q->where('location_id', $location->id))
             ->orderBy('name')->get()
-            ->map(fn ($h) => "{$h->id}: {$h->name} (stanoviště {$h->location?->name})");
+            ->map(fn ($h) => "{$h->id}: {$h->name}".($h->code ? " [{$h->code}]" : '')." (stanoviště {$h->location?->name})");
 
         return Response::text($rows->isEmpty() ? 'Žádné úly.' : $rows->implode("\n"));
     }

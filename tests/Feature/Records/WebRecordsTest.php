@@ -76,7 +76,7 @@ class WebRecordsTest extends TestCase
         $this->patch(route('locations.update', $location), ['name' => 'Velká zahrada', 'latitude' => '49.2', 'longitude' => '16.6'])->assertRedirect();
         $this->assertSame('Velká zahrada', $location->fresh()->name);
 
-        $this->patch(route('hives.update', $hive), ['name' => 'Úl A', 'location_id' => $other->id, 'note' => 'silný'])->assertRedirect();
+        $this->patch(route('hives.update', $hive), ['name' => 'Úl A', 'location_id' => $other->id, 'description' => 'silný', 'code' => 'A-1'])->assertRedirect();
         $this->assertSame($other->id, Hive::withoutGlobalScopes()->find($hive->id)->location_id);
     }
 
