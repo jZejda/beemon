@@ -19,7 +19,10 @@ type LocationRow = {
 };
 
 export default function Locations({ locations }: { locations: LocationRow[] }) {
-    const { auth, errors } = usePage<{ auth: Auth; errors: Record<string, string> }>().props;
+    const { auth, errors } = usePage<{
+        auth: Auth;
+        errors: Record<string, string>;
+    }>().props;
     const canManage = auth.can.includes('locations.manage');
     const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -27,7 +30,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
         <>
             <Head title="Stanoviště" />
             <div className="space-y-8 p-4">
-                <Heading title="Stanoviště" description="Místa, kde stojí úly." />
+                <Heading
+                    title="Stanoviště"
+                    description="Místa, kde stojí úly."
+                />
 
                 {canManage && (
                     <Card>
@@ -45,20 +51,44 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                     <>
                                         <div className="grid gap-2 md:col-span-2">
                                             <Label htmlFor="name">Název</Label>
-                                            <Input id="name" name="name" required />
+                                            <Input
+                                                id="name"
+                                                name="name"
+                                                required
+                                            />
                                             <InputError message={errors.name} />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="latitude">Šířka</Label>
-                                            <Input id="latitude" name="latitude" inputMode="decimal" placeholder="49.1951" />
-                                            <InputError message={errors.latitude} />
+                                            <Label htmlFor="latitude">
+                                                Šířka
+                                            </Label>
+                                            <Input
+                                                id="latitude"
+                                                name="latitude"
+                                                inputMode="decimal"
+                                                placeholder="49.1951"
+                                            />
+                                            <InputError
+                                                message={errors.latitude}
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="longitude">Délka</Label>
-                                            <Input id="longitude" name="longitude" inputMode="decimal" placeholder="16.6068" />
-                                            <InputError message={errors.longitude} />
+                                            <Label htmlFor="longitude">
+                                                Délka
+                                            </Label>
+                                            <Input
+                                                id="longitude"
+                                                name="longitude"
+                                                inputMode="decimal"
+                                                placeholder="16.6068"
+                                            />
+                                            <InputError
+                                                message={errors.longitude}
+                                            />
                                         </div>
-                                        <Button disabled={processing}>Přidat</Button>
+                                        <Button disabled={processing}>
+                                            Přidat
+                                        </Button>
                                     </>
                                 )}
                             </Form>
@@ -81,34 +111,102 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                         <tbody>
                             {locations.map((l) =>
                                 editingId === l.id ? (
-                                    <tr key={l.id} className="border-t bg-muted/30">
+                                    <tr
+                                        key={l.id}
+                                        className="border-t bg-muted/30"
+                                    >
                                         <td className="p-3" colSpan={4}>
                                             <Form
                                                 {...update.form(l.id)}
-                                                options={{ preserveScroll: true }}
-                                                onSuccess={() => setEditingId(null)}
+                                                options={{
+                                                    preserveScroll: true,
+                                                }}
+                                                onSuccess={() =>
+                                                    setEditingId(null)
+                                                }
                                                 className="grid gap-3 md:grid-cols-5 md:items-end"
                                             >
                                                 {({ processing, errors }) => (
                                                     <>
                                                         <div className="grid gap-1 md:col-span-2">
-                                                            <Label htmlFor={`n-${l.id}`}>Název</Label>
-                                                            <Input id={`n-${l.id}`} name="name" defaultValue={l.name} required />
-                                                            <InputError message={errors.name} />
+                                                            <Label
+                                                                htmlFor={`n-${l.id}`}
+                                                            >
+                                                                Název
+                                                            </Label>
+                                                            <Input
+                                                                id={`n-${l.id}`}
+                                                                name="name"
+                                                                defaultValue={
+                                                                    l.name
+                                                                }
+                                                                required
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors.name
+                                                                }
+                                                            />
                                                         </div>
                                                         <div className="grid gap-1">
-                                                            <Label htmlFor={`la-${l.id}`}>Šířka</Label>
-                                                            <Input id={`la-${l.id}`} name="latitude" defaultValue={l.latitude ?? ''} inputMode="decimal" />
-                                                            <InputError message={errors.latitude} />
+                                                            <Label
+                                                                htmlFor={`la-${l.id}`}
+                                                            >
+                                                                Šířka
+                                                            </Label>
+                                                            <Input
+                                                                id={`la-${l.id}`}
+                                                                name="latitude"
+                                                                defaultValue={
+                                                                    l.latitude ??
+                                                                    ''
+                                                                }
+                                                                inputMode="decimal"
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors.latitude
+                                                                }
+                                                            />
                                                         </div>
                                                         <div className="grid gap-1">
-                                                            <Label htmlFor={`lo-${l.id}`}>Délka</Label>
-                                                            <Input id={`lo-${l.id}`} name="longitude" defaultValue={l.longitude ?? ''} inputMode="decimal" />
-                                                            <InputError message={errors.longitude} />
+                                                            <Label
+                                                                htmlFor={`lo-${l.id}`}
+                                                            >
+                                                                Délka
+                                                            </Label>
+                                                            <Input
+                                                                id={`lo-${l.id}`}
+                                                                name="longitude"
+                                                                defaultValue={
+                                                                    l.longitude ??
+                                                                    ''
+                                                                }
+                                                                inputMode="decimal"
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    errors.longitude
+                                                                }
+                                                            />
                                                         </div>
                                                         <div className="flex gap-2">
-                                                            <Button disabled={processing}>Uložit</Button>
-                                                            <Button type="button" variant="outline" onClick={() => setEditingId(null)}>
+                                                            <Button
+                                                                disabled={
+                                                                    processing
+                                                                }
+                                                            >
+                                                                Uložit
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    setEditingId(
+                                                                        null,
+                                                                    )
+                                                                }
+                                                            >
                                                                 Zrušit
                                                             </Button>
                                                         </div>
@@ -119,7 +217,9 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                     </tr>
                                 ) : (
                                     <tr key={l.id} className="border-t">
-                                        <td className="p-3 font-medium">{l.name}</td>
+                                        <td className="p-3 font-medium">
+                                            {l.name}
+                                        </td>
                                         <td className="p-3">{l.hives_count}</td>
                                         <td className="p-3">
                                             {l.latitude && l.longitude ? (
@@ -129,7 +229,13 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                                     rel="noreferrer"
                                                     href={`https://mapy.cz/zakladni?q=${l.latitude},${l.longitude}`}
                                                 >
-                                                    {Number(l.latitude).toFixed(4)}, {Number(l.longitude).toFixed(4)}
+                                                    {Number(l.latitude).toFixed(
+                                                        4,
+                                                    )}
+                                                    ,{' '}
+                                                    {Number(
+                                                        l.longitude,
+                                                    ).toFixed(4)}
                                                 </a>
                                             ) : (
                                                 '—'
@@ -138,15 +244,32 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                         <td className="space-x-2 p-3 text-right">
                                             {canManage && (
                                                 <>
-                                                    <Button variant="outline" size="sm" onClick={() => setEditingId(l.id)}>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            setEditingId(l.id)
+                                                        }
+                                                    >
                                                         Upravit
                                                     </Button>
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => {
-                                                            if (confirm(`Smazat stanoviště ${l.name}?`)) {
-                                                                router.delete(destroy.url(l.id), { preserveScroll: true });
+                                                            if (
+                                                                confirm(
+                                                                    `Smazat stanoviště ${l.name}?`,
+                                                                )
+                                                            ) {
+                                                                router.delete(
+                                                                    destroy.url(
+                                                                        l.id,
+                                                                    ),
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                );
                                                             }
                                                         }}
                                                     >
@@ -160,7 +283,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                             )}
                             {locations.length === 0 && (
                                 <tr>
-                                    <td className="p-3 text-muted-foreground" colSpan={4}>
+                                    <td
+                                        className="p-3 text-muted-foreground"
+                                        colSpan={4}
+                                    >
                                         Zatím žádné stanoviště.
                                     </td>
                                 </tr>

@@ -1,6 +1,15 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+    CartesianGrid,
+    Legend,
+    Line,
+    LineChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +21,13 @@ import { compare, index } from '@/routes/hives';
 type HiveOption = { id: number; name: string; location: string | null };
 type Row = { t: number } & Record<string, number>;
 type Range = '24h' | '7d' | '30d' | '90d';
-type Props = { hives: HiveOption[]; selected: number[]; range: Range; maxHives: number; rows: Row[] };
+type Props = {
+    hives: HiveOption[];
+    selected: number[];
+    range: Range;
+    maxHives: number;
+    rows: Row[];
+};
 
 const ranges: { value: Range; label: string }[] = [
     { value: '24h', label: '24 hodin' },
@@ -22,11 +37,27 @@ const ranges: { value: Range; label: string }[] = [
 ];
 
 // Barvy odolné vůči barvosleposti (Okabe–Ito); úl má barvu podle pořadí v seznamu, ne podle výběru.
-const palette = ['#0072B2', '#E69F00', '#009E73', '#D55E00', '#CC79A7', '#56B4E9', '#7F7F7F', '#A6761D'];
+const palette = [
+    '#0072B2',
+    '#E69F00',
+    '#009E73',
+    '#D55E00',
+    '#CC79A7',
+    '#56B4E9',
+    '#7F7F7F',
+    '#A6761D',
+];
 
-export default function Compare({ hives, selected, range, maxHives, rows }: Props) {
+export default function Compare({
+    hives,
+    selected,
+    range,
+    maxHives,
+    rows,
+}: Props) {
     const [mode, setMode] = useState<'change' | 'absolute'>('change');
-    const color = (id: number) => palette[hives.findIndex((h) => h.id === id) % palette.length];
+    const color = (id: number) =>
+        palette[hives.findIndex((h) => h.id === id) % palette.length];
     const selectedHives = hives.filter((h) => selected.includes(h.id));
 
     const go = (nextSelected: number[], nextRange: Range) =>
@@ -37,7 +68,9 @@ export default function Compare({ hives, selected, range, maxHives, rows }: Prop
         );
 
     const toggle = (id: number, checked: boolean) => {
-        const next = checked ? [...selected, id] : selected.filter((x) => x !== id);
+        const next = checked
+            ? [...selected, id]
+            : selected.filter((x) => x !== id);
         go(next.slice(0, maxHives), range);
     };
 
@@ -62,33 +95,60 @@ export default function Compare({ hives, selected, range, maxHives, rows }: Prop
         <>
             <Head title="Porovnání úlů" />
             <div className="space-y-6 p-4">
-                <Heading title="Porovnání úlů" description="Váhy více úlů v jednom grafu." />
+                <Heading
+                    title="Porovnání úlů"
+                    description="Váhy více úlů v jednom grafu."
+                />
 
                 <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Úly (max. {maxHives})</CardTitle>
+                            <CardTitle className="text-base">
+                                Úly (max. {maxHives})
+                            </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             {hives.map((h) => {
                                 const checked = selected.includes(h.id);
                                 return (
-                                    <div key={h.id} className="flex items-center gap-2">
+                                    <div
+                                        key={h.id}
+                                        className="flex items-center gap-2"
+                                    >
                                         <Checkbox
                                             id={`hive-${h.id}`}
                                             checked={checked}
-                                            disabled={!checked && selected.length >= maxHives}
-                                            onCheckedChange={(v) => toggle(h.id, v === true)}
+                                            disabled={
+                                                !checked &&
+                                                selected.length >= maxHives
+                                            }
+                                            onCheckedChange={(v) =>
+                                                toggle(h.id, v === true)
+                                            }
                                         />
-                                        <span className="size-3 rounded-full" style={{ background: color(h.id) }} />
-                                        <Label htmlFor={`hive-${h.id}`} className="flex-1 cursor-pointer">
+                                        <span
+                                            className="size-3 rounded-full"
+                                            style={{ background: color(h.id) }}
+                                        />
+                                        <Label
+                                            htmlFor={`hive-${h.id}`}
+                                            className="flex-1 cursor-pointer"
+                                        >
                                             {h.name}
-                                            {h.location && <span className="block text-xs text-muted-foreground">{h.location}</span>}
+                                            {h.location && (
+                                                <span className="block text-xs text-muted-foreground">
+                                                    {h.location}
+                                                </span>
+                                            )}
                                         </Label>
                                     </div>
                                 );
                             })}
-                            {hives.length === 0 && <p className="text-sm text-muted-foreground">Zatím žádné úly.</p>}
+                            {hives.length === 0 && (
+                                <p className="text-sm text-muted-foreground">
+                                    Zatím žádné úly.
+                                </p>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -96,16 +156,41 @@ export default function Compare({ hives, selected, range, maxHives, rows }: Prop
                         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                             <div className="flex gap-2">
                                 {ranges.map((r) => (
-                                    <Button key={r.value} size="sm" variant={r.value === range ? 'default' : 'outline'} onClick={() => go(selected, r.value)}>
+                                    <Button
+                                        key={r.value}
+                                        size="sm"
+                                        variant={
+                                            r.value === range
+                                                ? 'default'
+                                                : 'outline'
+                                        }
+                                        onClick={() => go(selected, r.value)}
+                                    >
                                         {r.label}
                                     </Button>
                                 ))}
                             </div>
                             <div className="flex gap-2">
-                                <Button size="sm" variant={mode === 'change' ? 'default' : 'outline'} onClick={() => setMode('change')}>
+                                <Button
+                                    size="sm"
+                                    variant={
+                                        mode === 'change'
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    onClick={() => setMode('change')}
+                                >
                                     Změna od začátku
                                 </Button>
-                                <Button size="sm" variant={mode === 'absolute' ? 'default' : 'outline'} onClick={() => setMode('absolute')}>
+                                <Button
+                                    size="sm"
+                                    variant={
+                                        mode === 'absolute'
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    onClick={() => setMode('absolute')}
+                                >
                                     Celková váha
                                 </Button>
                             </div>
@@ -113,36 +198,69 @@ export default function Compare({ hives, selected, range, maxHives, rows }: Prop
                         <CardContent>
                             {selectedHives.length === 0 || data.length === 0 ? (
                                 <p className="py-16 text-center text-sm text-muted-foreground">
-                                    {selectedHives.length === 0 ? 'Vyber aspoň jeden úl.' : 'V tomto období nejsou žádná měření.'}
+                                    {selectedHives.length === 0
+                                        ? 'Vyber aspoň jeden úl.'
+                                        : 'V tomto období nejsou žádná měření.'}
                                 </p>
                             ) : (
                                 <div className="h-96 w-full">
                                     <ResponsiveContainer>
-                                        <LineChart data={data} margin={{ left: 8, right: 16, top: 8 }}>
-                                            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
+                                        <LineChart
+                                            data={data}
+                                            margin={{
+                                                left: 8,
+                                                right: 16,
+                                                top: 8,
+                                            }}
+                                        >
+                                            <CartesianGrid
+                                                strokeDasharray="3 3"
+                                                strokeOpacity={0.3}
+                                            />
                                             <XAxis
                                                 dataKey="t"
                                                 type="number"
                                                 scale="time"
                                                 domain={['dataMin', 'dataMax']}
                                                 tickFormatter={(v) =>
-                                                    new Date(v).toLocaleString('cs-CZ', {
-                                                        day: 'numeric',
-                                                        month: 'numeric',
-                                                        hour: range === '24h' ? '2-digit' : undefined,
-                                                        minute: range === '24h' ? '2-digit' : undefined,
-                                                    })
+                                                    new Date(v).toLocaleString(
+                                                        'cs-CZ',
+                                                        {
+                                                            day: 'numeric',
+                                                            month: 'numeric',
+                                                            hour:
+                                                                range === '24h'
+                                                                    ? '2-digit'
+                                                                    : undefined,
+                                                            minute:
+                                                                range === '24h'
+                                                                    ? '2-digit'
+                                                                    : undefined,
+                                                        },
+                                                    )
                                                 }
                                             />
                                             <YAxis
                                                 domain={['auto', 'auto']}
-                                                width={mode === 'change' ? 80 : 70}
-                                                tickFormatter={(v) => `${mode === 'change' && v > 0 ? '+' : ''}${Number(v).toFixed(1)}`}
+                                                width={
+                                                    mode === 'change' ? 80 : 70
+                                                }
+                                                tickFormatter={(v) =>
+                                                    `${mode === 'change' && v > 0 ? '+' : ''}${Number(v).toFixed(1)}`
+                                                }
                                                 unit=" kg"
                                             />
                                             <Tooltip
-                                                labelFormatter={(v) => dateTime(new Date(v as number).toISOString())}
-                                                formatter={(v) => `${mode === 'change' && Number(v) > 0 ? '+' : ''}${Number(v).toFixed(2)} kg`}
+                                                labelFormatter={(v) =>
+                                                    dateTime(
+                                                        new Date(
+                                                            v as number,
+                                                        ).toISOString(),
+                                                    )
+                                                }
+                                                formatter={(v) =>
+                                                    `${mode === 'change' && Number(v) > 0 ? '+' : ''}${Number(v).toFixed(2)} kg`
+                                                }
                                             />
                                             <Legend />
                                             {selectedHives.map((h) => (

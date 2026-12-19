@@ -1,0 +1,71 @@
+name: Deploy
+
+# Ruční nasazení na produkci přes Deployer. Spouští se z karty Actions → Deploy → Run workflow.
+# Vyžaduje prostředí "production" a v něm secrets DEPLOY_SSH_KEY a DEPLOY_KNOWN_HOSTS
+# (postup v docs/deployment.md). Na prostředí doporučuju zapnout Required reviewers.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Větev nebo tag k nasazení
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      # Dev závislosti jsou potřeba kvůli Deployeru (vendor/bin/dep).
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --prefer-dist --no-progress
+          php artisan key:generate
+          npm install --global pnpm@12.30.1
+          pnpm install --frozen-lockfile
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          # Assety se v CI staví přímo, ne přes Sail.
+          BEEMON_NPM_BUILD: pnpm build
+        run: ./vendor/bin/dep deploy prod --revision="$(git rev-parse HEAD)" --no-interaction -v

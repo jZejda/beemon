@@ -38,12 +38,15 @@ class HiveCompareController extends Controller
             ? $all->take(6)
             : $all->whereIn('id', $requested->all())->take(self::MAX_HIVES);
 
+        /** @var list<int> $selectedIds */
+        $selectedIds = $selected->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
         return Inertia::render('hives/compare', [
             'hives' => $all->map(fn (Hive $h) => ['id' => $h->id, 'name' => $h->name, 'location' => $h->location?->name]),
-            'selected' => $selected->pluck('id')->values(),
+            'selected' => $selectedIds,
             'range' => $range,
             'maxHives' => self::MAX_HIVES,
-            'rows' => $this->rows($selected->pluck('id')->all(), $seconds),
+            'rows' => $this->rows($selectedIds, $seconds),
         ]);
     }
 
@@ -52,7 +55,7 @@ class HiveCompareController extends Controller
      * takže čáry sedí na společné ose. Průměrování probíhá v databázi.
      *
      * @param  list<int>  $hiveIds
-     * @return list<array<string, float|int>>
+     * @return array<int, array<int|string, float|int>>
      */
     private function rows(array $hiveIds, int $seconds): array
     {
@@ -76,7 +79,7 @@ class HiveCompareController extends Controller
                 $row = ['t' => (int) $bucketIndex * $bucket * 1000];
 
                 foreach ($group as $reading) {
-                    $row[(string) $reading->hive_id] = round((float) $reading->weight / 1000, 2);
+                    $row[(string) $reading->hive_id] = round((float) $reading->getAttribute('weight') / 1000, 2);
                 }
 
                 return $row;

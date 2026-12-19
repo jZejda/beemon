@@ -23,15 +23,15 @@ enum TenantRole: string
         };
     }
 
-    /** @return list<TenantPermission> */
+    /** @return array<int, TenantPermission> */
     public function permissions(): array
     {
         return match ($this) {
             self::Owner => TenantPermission::cases(),
-            self::Manager => array_values(array_filter(
-                TenantPermission::cases(),
-                fn (TenantPermission $p) => $p !== TenantPermission::MembersManage,
-            )),
+            self::Manager => collect(TenantPermission::cases())
+                ->reject(fn (TenantPermission $p) => $p === TenantPermission::MembersManage)
+                ->values()
+                ->all(),
             self::Beekeeper => [
                 TenantPermission::LocationsView,
                 TenantPermission::HivesView,

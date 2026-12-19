@@ -22,7 +22,10 @@ export default function SelectTenant({ tenants }: Props) {
                 {tenants.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                         Zatím nejsi členem žádného včelařství. Požádej správce,
-                        aby tě pozval{auth.is_super_admin ? ', nebo si nějaké založ ve správě platformy.' : '.'}
+                        aby tě pozval
+                        {auth.is_super_admin
+                            ? ', nebo si nějaké založ ve správě platformy.'
+                            : '.'}
                     </p>
                 )}
 
@@ -30,7 +33,9 @@ export default function SelectTenant({ tenants }: Props) {
                     {tenants.map((tenant) => (
                         <Card key={tenant.id}>
                             <CardContent className="flex items-center justify-between">
-                                <span className="font-medium">{tenant.name}</span>
+                                <span className="font-medium">
+                                    {tenant.name}
+                                </span>
                                 <Button
                                     onClick={() =>
                                         router.post(switchMethod.url(), {

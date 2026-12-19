@@ -31,7 +31,10 @@ export function HiveTable({ hives }: { hives: HiveRow[] }) {
                     {hives.map((h) => (
                         <tr key={h.id} className="border-t">
                             <td className="p-3 font-medium">
-                                <Link href={show(h.id)} className="underline-offset-4 hover:underline">
+                                <Link
+                                    href={show(h.id)}
+                                    className="underline-offset-4 hover:underline"
+                                >
                                     {h.name}
                                 </Link>
                             </td>
@@ -51,13 +54,20 @@ export function HiveTable({ hives }: { hives: HiveRow[] }) {
                             >
                                 {deltaKg(h.change_24h_g)}
                             </td>
-                            <td className="p-3">{h.temperature_c != null ? `${Number(h.temperature_c)} °C` : '—'}</td>
+                            <td className="p-3">
+                                {h.temperature_c != null
+                                    ? `${Number(h.temperature_c)} °C`
+                                    : '—'}
+                            </td>
                             <td className="p-3">{dateTime(h.measured_at)}</td>
                         </tr>
                     ))}
                     {hives.length === 0 && (
                         <tr>
-                            <td className="p-3 text-muted-foreground" colSpan={6}>
+                            <td
+                                className="p-3 text-muted-foreground"
+                                colSpan={6}
+                            >
                                 Zatím žádné úly.
                             </td>
                         </tr>

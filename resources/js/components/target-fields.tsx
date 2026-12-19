@@ -2,7 +2,11 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Label } from '@/components/ui/label';
 
-export type LocationWithHives = { id: number; name: string; hives: { id: number; name: string }[] };
+export type LocationWithHives = {
+    id: number;
+    name: string;
+    hives: { id: number; name: string }[];
+};
 
 const selectClass =
     'border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
@@ -17,8 +21,11 @@ export function TargetFields({
     locationRequired?: boolean;
     error?: string;
 }) {
-    const [locationId, setLocationId] = useState<string>(locationRequired && locations[0] ? String(locations[0].id) : '');
-    const hives = locations.find((l) => String(l.id) === locationId)?.hives ?? [];
+    const [locationId, setLocationId] = useState<string>(
+        locationRequired && locations[0] ? String(locations[0].id) : '',
+    );
+    const hives =
+        locations.find((l) => String(l.id) === locationId)?.hives ?? [];
 
     return (
         <>
@@ -43,7 +50,13 @@ export function TargetFields({
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="hive">Úl (nepovinné)</Label>
-                <select id="hive" name="hive" className={selectClass} defaultValue="" key={locationId}>
+                <select
+                    id="hive"
+                    name="hive"
+                    className={selectClass}
+                    defaultValue=""
+                    key={locationId}
+                >
                     <option value="">celé stanoviště</option>
                     {hives.map((h) => (
                         <option key={h.id} value={h.id}>

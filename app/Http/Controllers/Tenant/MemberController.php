@@ -28,7 +28,7 @@ class MemberController extends Controller
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,
-                'role' => $u->roles->first()?->name,
+                'role' => $u->getRoleNames()->first(),
             ]);
 
         return Inertia::render('members/index', [

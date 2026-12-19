@@ -3,9 +3,9 @@
 namespace App\Actions\Records;
 
 use App\Models\Treatment;
-use App\Models\User;
 use App\Support\NameResolver;
 use App\Support\ResolutionException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -32,7 +32,7 @@ class RecordTreatment
      * @throws ValidationException
      * @throws ResolutionException
      */
-    public function handle(array $input, ?User $user): Treatment
+    public function handle(array $input, ?Authenticatable $user): Treatment
     {
         $data = Validator::make($input, self::rules())->validate();
 
@@ -47,7 +47,7 @@ class RecordTreatment
         return Treatment::create([
             'location_id' => $location->id,
             'hive_id' => $hive?->id,
-            'created_by' => $user?->id,
+            'created_by' => $user?->getAuthIdentifier(),
             'treated_on' => $data['treated_on'] ?? today(),
             'product' => $data['product'],
             'note' => $data['note'] ?? null,

@@ -43,3 +43,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Citlivá konfigurace pro Deployer (repo je veřejné)
+/.deploy

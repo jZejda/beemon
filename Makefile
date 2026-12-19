@@ -7,7 +7,7 @@ PINT    = $(SAIL) bin pint
 APP_URL = http://localhost:8090
 
 .DEFAULT_GOAL = help
-.PHONY: help install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix test check mail sync-roles check-devices check-weight-drops
+.PHONY: help deploy deploy-tag deploy-rollback deploy-releases deploy-status deploy-logs deploy-config admin-create install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix test check mail sync-roles check-devices check-weight-drops
 
 help: ## Vypíše seznam příkazů
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}{printf "\033[32m%-16s\033[0m %s\n", $$1, $$2}'
@@ -35,7 +35,9 @@ url: ## Vypíše adresy a přihlašovací údaje ukázkových dat
 	@echo "Vlastník:     vlastnik@beemon.test / password"
 
 ## —— První spuštění a databáze ————————————————————————————————————————
-install: up ## První instalace: závislosti, klíč, databáze s ukázkovými daty, build frontendu
+install: ## První instalace: závislosti, klíč, databáze s ukázkovými daty, build frontendu
+	@test -f .env || cp .env.example .env
+	@$(MAKE) --no-print-directory up
 	@$(SAIL) composer install
 	@$(ARTISAN) key:generate --no-interaction
 	@$(ARTISAN) migrate:fresh --seed --force
@@ -95,3 +97,30 @@ check-devices: ## Ručně spustí kontrolu mlčících vah (rozešle e-maily, zk
 
 check-weight-drops: ## Ručně spustí hlídání prudkého úbytku váhy
 	@$(ARTISAN) beemon:check-weight-drops
+
+## —— Nasazení (Deployer, viz docs/deployment.md) ———————————————————————
+DEP = ./vendor/bin/dep
+
+deploy: ## Nasadí větev main, např. make deploy s=prod
+	@$(DEP) deploy $(s)
+
+deploy-tag: ## Nasadí tag, např. make deploy-tag s=prod t=v1.0.0
+	@$(DEP) deploy $(s) --tag=$(t)
+
+deploy-rollback: ## Vrátí předchozí release, např. make deploy-rollback s=prod
+	@$(DEP) rollback $(s)
+
+deploy-releases: ## Vypíše releasy na serveru, např. make deploy-releases s=prod
+	@$(DEP) releases $(s)
+
+deploy-status: ## Ukáže nasazenou revizi, např. make deploy-status s=prod
+	@$(DEP) app:version $(s)
+
+deploy-logs: ## Sleduje aplikační log na serveru, např. make deploy-logs s=prod
+	@$(DEP) logs:app $(s)
+
+deploy-config: ## Nahraje .deploy/<s>/.env na server (jen když tam není), např. make deploy-config s=prod
+	@$(DEP) config:upload $(s)
+
+admin-create: ## Založí super admina na serveru, např. make admin-create s=prod email=jmeno@example.com
+	@$(DEP) admin:create $(s) -o email=$(email)

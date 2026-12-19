@@ -22,7 +22,7 @@ class SetCurrentTenant
         $tenant = null;
 
         if ($user) {
-            $tenantId = $request->session()->get('tenant_id');
+            $tenantId = (int) $request->session()->get('tenant_id');
 
             if ($tenantId) {
                 $tenant = $user->is_super_admin

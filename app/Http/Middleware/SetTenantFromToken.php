@@ -19,7 +19,7 @@ class SetTenantFromToken
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        $abilities = $user?->currentAccessToken()?->abilities ?? [];
+        $abilities = $user?->currentAccessToken()->abilities ?? [];
 
         $tenantId = collect($abilities)
             ->first(fn ($a) => is_string($a) && str_starts_with($a, 'tenant:'));

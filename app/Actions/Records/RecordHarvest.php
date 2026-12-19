@@ -3,9 +3,9 @@
 namespace App\Actions\Records;
 
 use App\Models\Harvest;
-use App\Models\User;
 use App\Support\NameResolver;
 use App\Support\ResolutionException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -33,7 +33,7 @@ class RecordHarvest
      * @throws ValidationException
      * @throws ResolutionException
      */
-    public function handle(array $input, ?User $user): Harvest
+    public function handle(array $input, ?Authenticatable $user): Harvest
     {
         $data = Validator::make($input, self::rules())->validate();
 
@@ -43,7 +43,7 @@ class RecordHarvest
         return Harvest::create([
             'location_id' => $location->id,
             'hive_id' => $hive?->id,
-            'created_by' => $user?->id,
+            'created_by' => $user?->getAuthIdentifier(),
             'harvested_on' => $data['harvested_on'] ?? today(),
             'amount_kg' => $data['amount_kg'],
             'honey_type' => $data['honey_type'] ?? null,

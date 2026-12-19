@@ -43,7 +43,7 @@ class ApiTokenController extends Controller
         ]);
 
         $tenant = $request->user()->tenants()->whereKey($data['tenant_id'])->first();
-        abort_unless($tenant, 403);
+        abort_if($tenant === null, 403);
 
         $token = $request->user()->createToken($data['name'], ['tenant:'.$tenant->id]);
 

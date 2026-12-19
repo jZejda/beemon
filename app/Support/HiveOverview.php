@@ -4,16 +4,15 @@ namespace App\Support;
 
 use App\Models\Hive;
 use App\Models\WeightReading;
-use Illuminate\Support\Collection;
 
 class HiveOverview
 {
     /**
      * Úly aktuálního včelařství s posledním vážením a změnou za 24 hodin.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
-    public static function all(): Collection
+    public static function all(): array
     {
         return Hive::query()
             ->with(['location:id,name', 'latestReading'])
@@ -39,10 +38,12 @@ class HiveOverview
                     'weight_g' => $latest?->weight_g,
                     'temperature_c' => $latest?->temperature_c,
                     'measured_at' => $latest?->measured_at->toIso8601String(),
-                    'change_24h_g' => ($latest && $hive->weight_24h_ago !== null)
-                        ? $latest->weight_g - (int) $hive->weight_24h_ago
+                    'change_24h_g' => ($latest && $hive->getAttribute('weight_24h_ago') !== null)
+                        ? $latest->weight_g - (int) $hive->getAttribute('weight_24h_ago')
                         : null,
                 ];
-            });
+            })
+            ->values()
+            ->all();
     }
 }

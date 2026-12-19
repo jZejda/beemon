@@ -10,7 +10,13 @@ import { destroy, index, store } from '@/routes/api-tokens';
 
 type Props = {
     tenants: { id: number; name: string }[];
-    tokens: { id: number; name: string; tenant: string | null; last_used_at: string | null; created_at: string }[];
+    tokens: {
+        id: number;
+        name: string;
+        tenant: string | null;
+        last_used_at: string | null;
+        created_at: string;
+    }[];
     newToken: string | null;
     mcpUrl: string;
     apiUrl: string;
@@ -19,7 +25,13 @@ type Props = {
 const selectClass =
     'border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
-export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }: Props) {
+export default function ApiTokens({
+    tenants,
+    tokens,
+    newToken,
+    mcpUrl,
+    apiUrl,
+}: Props) {
     return (
         <>
             <Head title="API tokeny" />
@@ -36,8 +48,16 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                         <AlertDescription className="space-y-3">
                             <p>Zkopíruj ho teď, znovu se nezobrazí.</p>
                             <div className="flex items-center gap-2">
-                                <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">{newToken}</code>
-                                <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(newToken)}>
+                                <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all">
+                                    {newToken}
+                                </code>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        navigator.clipboard.writeText(newToken)
+                                    }
+                                >
                                     Kopírovat
                                 </Button>
                             </div>
@@ -50,19 +70,38 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                 )}
 
                 {tenants.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nejsi členem žádného včelařství.</p>
+                    <p className="text-sm text-muted-foreground">
+                        Nejsi členem žádného včelařství.
+                    </p>
                 ) : (
-                    <Form {...store.form()} options={{ preserveScroll: true }} resetOnSuccess className="grid gap-4 md:grid-cols-3 md:items-end">
+                    <Form
+                        {...store.form()}
+                        options={{ preserveScroll: true }}
+                        resetOnSuccess
+                        className="grid gap-4 md:grid-cols-3 md:items-end"
+                    >
                         {({ processing, errors }) => (
                             <>
                                 <div className="grid gap-2">
                                     <Label htmlFor="name">Název</Label>
-                                    <Input id="name" name="name" placeholder="Např. Claude na notebooku" required />
+                                    <Input
+                                        id="name"
+                                        name="name"
+                                        placeholder="Např. Claude na notebooku"
+                                        required
+                                    />
                                     <InputError message={errors.name} />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="tenant_id">Včelařství</Label>
-                                    <select id="tenant_id" name="tenant_id" className={selectClass} required>
+                                    <Label htmlFor="tenant_id">
+                                        Včelařství
+                                    </Label>
+                                    <select
+                                        id="tenant_id"
+                                        name="tenant_id"
+                                        className={selectClass}
+                                        required
+                                    >
                                         {tenants.map((t) => (
                                             <option key={t.id} value={t.id}>
                                                 {t.name}
@@ -70,7 +109,9 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                                         ))}
                                     </select>
                                 </div>
-                                <Button disabled={processing}>Vytvořit token</Button>
+                                <Button disabled={processing}>
+                                    Vytvořit token
+                                </Button>
                             </>
                         )}
                     </Form>
@@ -96,7 +137,15 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                                         size="sm"
                                         variant="outline"
                                         onClick={() => {
-                                            if (confirm(`Zrušit token ${t.name}?`)) router.delete(destroy.url(t.id), { preserveScroll: true });
+                                            if (
+                                                confirm(
+                                                    `Zrušit token ${t.name}?`,
+                                                )
+                                            )
+                                                router.delete(
+                                                    destroy.url(t.id),
+                                                    { preserveScroll: true },
+                                                );
                                         }}
                                     >
                                         Zrušit
@@ -106,7 +155,10 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                         ))}
                         {tokens.length === 0 && (
                             <tr>
-                                <td className="py-2 text-muted-foreground" colSpan={4}>
+                                <td
+                                    className="py-2 text-muted-foreground"
+                                    colSpan={4}
+                                >
                                     Žádné tokeny.
                                 </td>
                             </tr>
@@ -115,7 +167,8 @@ export default function ApiTokens({ tenants, tokens, newToken, mcpUrl, apiUrl }:
                 </table>
 
                 <p className="text-xs text-muted-foreground">
-                    MCP: <code>{mcpUrl}</code> · REST API: <code>{apiUrl}</code> (hlavička <code>Authorization: Bearer …</code>)
+                    MCP: <code>{mcpUrl}</code> · REST API: <code>{apiUrl}</code>{' '}
+                    (hlavička <code>Authorization: Bearer …</code>)
                 </p>
             </div>
         </>

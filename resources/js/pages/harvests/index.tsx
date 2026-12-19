@@ -57,27 +57,60 @@ export default function Harvests({
                             >
                                 {({ processing, errors }) => (
                                     <>
-                                        <TargetFields locations={locations} error={errors.location} />
+                                        <TargetFields
+                                            locations={locations}
+                                            error={errors.location}
+                                        />
                                         <div className="grid gap-2">
-                                            <Label htmlFor="amount_kg">Množství (kg)</Label>
-                                            <Input id="amount_kg" name="amount_kg" inputMode="decimal" required />
-                                            <InputError message={errors.amount_kg} />
+                                            <Label htmlFor="amount_kg">
+                                                Množství (kg)
+                                            </Label>
+                                            <Input
+                                                id="amount_kg"
+                                                name="amount_kg"
+                                                inputMode="decimal"
+                                                required
+                                            />
+                                            <InputError
+                                                message={errors.amount_kg}
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="harvested_on">Datum</Label>
-                                            <Input id="harvested_on" name="harvested_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
-                                            <InputError message={errors.harvested_on} />
+                                            <Label htmlFor="harvested_on">
+                                                Datum
+                                            </Label>
+                                            <Input
+                                                id="harvested_on"
+                                                name="harvested_on"
+                                                type="date"
+                                                defaultValue={new Date()
+                                                    .toISOString()
+                                                    .slice(0, 10)}
+                                            />
+                                            <InputError
+                                                message={errors.harvested_on}
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="honey_type">Druh medu</Label>
-                                            <Input id="honey_type" name="honey_type" placeholder="květový, lesní…" />
+                                            <Label htmlFor="honey_type">
+                                                Druh medu
+                                            </Label>
+                                            <Input
+                                                id="honey_type"
+                                                name="honey_type"
+                                                placeholder="květový, lesní…"
+                                            />
                                         </div>
                                         <div className="grid gap-2 md:col-span-2">
-                                            <Label htmlFor="note">Poznámka</Label>
+                                            <Label htmlFor="note">
+                                                Poznámka
+                                            </Label>
                                             <Input id="note" name="note" />
                                         </div>
                                         <div>
-                                            <Button disabled={processing}>Zapsat</Button>
+                                            <Button disabled={processing}>
+                                                Zapsat
+                                            </Button>
                                         </div>
                                     </>
                                 )}
@@ -101,13 +134,21 @@ export default function Harvests({
                         <tbody>
                             {harvests.map((h) => (
                                 <tr key={h.id} className="border-t">
-                                    <td className="p-3">{new Date(h.harvested_on).toLocaleDateString('cs-CZ')}</td>
-                                    <td className="p-3 font-medium">{nf.format(h.amount_kg)} kg</td>
+                                    <td className="p-3">
+                                        {new Date(
+                                            h.harvested_on,
+                                        ).toLocaleDateString('cs-CZ')}
+                                    </td>
+                                    <td className="p-3 font-medium">
+                                        {nf.format(h.amount_kg)} kg
+                                    </td>
                                     <td className="p-3">
                                         {h.location}
                                         {h.hive ? ` / ${h.hive}` : ''}
                                     </td>
-                                    <td className="p-3">{h.honey_type ?? '—'}</td>
+                                    <td className="p-3">
+                                        {h.honey_type ?? '—'}
+                                    </td>
                                     <td className="p-3">{h.note ?? ''}</td>
                                     <td className="p-3 text-right">
                                         {canManage && (
@@ -115,7 +156,17 @@ export default function Harvests({
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => {
-                                                    if (confirm('Smazat záznam?')) router.delete(destroy.url(h.id), { preserveScroll: true });
+                                                    if (
+                                                        confirm(
+                                                            'Smazat záznam?',
+                                                        )
+                                                    )
+                                                        router.delete(
+                                                            destroy.url(h.id),
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        );
                                                 }}
                                             >
                                                 Smazat
@@ -126,7 +177,10 @@ export default function Harvests({
                             ))}
                             {harvests.length === 0 && (
                                 <tr>
-                                    <td className="p-3 text-muted-foreground" colSpan={6}>
+                                    <td
+                                        className="p-3 text-muted-foreground"
+                                        colSpan={6}
+                                    >
                                         Zatím žádné záznamy.
                                     </td>
                                 </tr>

@@ -7,7 +7,6 @@ use App\Models\Hive;
 use App\Models\Location;
 use App\Models\Treatment;
 use App\Models\WeightReading;
-use Illuminate\Support\Collection;
 
 /**
  * Souhrn sezóny (kalendářního roku) pro aktuální včelařství. Časy měření jsou v UTC.
@@ -16,7 +15,11 @@ class SeasonOverview
 {
     public function __construct(private readonly int $year) {}
 
-    /** Roky, pro které existují data (plus aktuální), nejnovější první. @return list<int> */
+    /**
+     * Roky, pro které existují data (plus aktuální), nejnovější první.
+     *
+     * @return list<int>
+     */
     public static function years(): array
     {
         $dates = collect([
@@ -52,7 +55,11 @@ class SeasonOverview
         ];
     }
 
-    /** Vytočený med po měsících (vždy 12 položek). @return list<array{month: int, honey_kg: float}> */
+    /**
+     * Vytočený med po měsících (vždy 12 položek).
+     *
+     * @return array<int, array{month: int, honey_kg: float}>
+     */
     private function months(): array
     {
         $byMonth = Harvest::query()
@@ -65,8 +72,8 @@ class SeasonOverview
             ->all();
     }
 
-    /** @return Collection<int, array<string, mixed>> */
-    private function locations(): Collection
+    /** @return array<int, array<string, mixed>> */
+    private function locations(): array
     {
         $honey = Harvest::whereYear('harvested_on', $this->year)
             ->selectRaw('location_id, SUM(amount_kg) AS kg, COUNT(*) AS n')->groupBy('location_id')->get()->keyBy('location_id');
@@ -80,16 +87,16 @@ class SeasonOverview
             'honey_kg' => round((float) ($honey[$l->id]->kg ?? 0), 2),
             'harvests' => (int) ($honey[$l->id]->n ?? 0),
             'treatments' => (int) ($treatments[$l->id] ?? 0),
-        ]);
+        ])->values()->all();
     }
 
     /**
      * Váhy úlů v roce: počáteční, nejvyšší a koncová. Přírůstek k vrcholu ukazuje sílu snůšky
      * (čistá změna je po vytočení medu záporná, proto obě čísla).
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
-    private function hives(): Collection
+    private function hives(): array
     {
         $from = now()->setDate($this->year, 1, 1)->startOfDay();
         $to = $from->copy()->endOfYear();
@@ -116,16 +123,24 @@ class SeasonOverview
                 'net_g' => $first && $last ? $last->weight_g - $first->weight_g : null,
                 'honey_kg' => round((float) ($honeyByHive[$hive->id] ?? 0), 2),
             ];
-        });
+        })->values()->all();
     }
 
-    /** Med po letech pro srovnání. @return list<array{year: int, honey_kg: float, harvests: int}> */
+    /**
+     * Med po letech pro srovnání.
+     *
+     * @return array<int, array{year: int, honey_kg: float, harvests: int}>
+     */
     private function yearlyHoney(): array
     {
         $rows = Harvest::query()
             ->selectRaw('YEAR(harvested_on) AS year, SUM(amount_kg) AS kg, COUNT(*) AS n')
             ->groupBy('year')->orderByDesc('year')->get();
 
-        return $rows->map(fn ($r) => ['year' => (int) $r->year, 'honey_kg' => round((float) $r->kg, 2), 'harvests' => (int) $r->n])->all();
+        return $rows->map(fn ($r) => [
+            'year' => (int) $r->getAttribute('year'),
+            'honey_kg' => round((float) $r->getAttribute('kg'), 2),
+            'harvests' => (int) $r->getAttribute('n'),
+        ])->all();
     }
 }

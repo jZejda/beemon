@@ -1,5 +1,15 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, CalendarDays, ClipboardList, Droplet, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
+import {
+    Building2,
+    CalendarDays,
+    ClipboardList,
+    Droplet,
+    FolderGit2,
+    Hexagon,
+    LayoutGrid,
+    MapPin,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -24,7 +34,6 @@ import { index as membersIndex } from '@/routes/members';
 import { select as tenantSelect } from '@/routes/tenants';
 import type { Auth, NavItem, Tenant } from '@/types';
 
-
 const footerNavItems: NavItem[] = [
     {
         title: 'Repository',
@@ -43,35 +52,70 @@ export function AppSidebar() {
     const mainNavItems: NavItem[] = [];
 
     if (tenant) {
-        mainNavItems.push({ title: 'Přehled', href: dashboard(), icon: LayoutGrid });
+        mainNavItems.push({
+            title: 'Přehled',
+            href: dashboard(),
+            icon: LayoutGrid,
+        });
 
         if (auth.can.includes('hives.view')) {
-            mainNavItems.push({ title: 'Úly', href: hivesIndex(), icon: Hexagon });
+            mainNavItems.push({
+                title: 'Úly',
+                href: hivesIndex(),
+                icon: Hexagon,
+            });
         }
 
         if (auth.can.includes('locations.view')) {
-            mainNavItems.push({ title: 'Stanoviště', href: locationsIndex(), icon: MapPin });
+            mainNavItems.push({
+                title: 'Stanoviště',
+                href: locationsIndex(),
+                icon: MapPin,
+            });
         }
 
         if (auth.can.includes('harvests.view')) {
-            mainNavItems.push({ title: 'Med', href: harvestsIndex(), icon: Droplet });
+            mainNavItems.push({
+                title: 'Med',
+                href: harvestsIndex(),
+                icon: Droplet,
+            });
         }
 
         if (auth.can.includes('treatments.view')) {
-            mainNavItems.push({ title: 'Ošetření', href: treatmentsIndex(), icon: ClipboardList });
+            mainNavItems.push({
+                title: 'Ošetření',
+                href: treatmentsIndex(),
+                icon: ClipboardList,
+            });
         }
 
-        if (auth.can.includes('hives.view') && auth.can.includes('harvests.view')) {
-            mainNavItems.push({ title: 'Sezóna', href: seasonIndex(), icon: CalendarDays });
+        if (
+            auth.can.includes('hives.view') &&
+            auth.can.includes('harvests.view')
+        ) {
+            mainNavItems.push({
+                title: 'Sezóna',
+                href: seasonIndex(),
+                icon: CalendarDays,
+            });
         }
 
         if (auth.can.includes('members.view')) {
-            mainNavItems.push({ title: 'Členové', href: membersIndex(), icon: Users });
+            mainNavItems.push({
+                title: 'Členové',
+                href: membersIndex(),
+                icon: Users,
+            });
         }
     }
 
     if (auth.is_super_admin) {
-        mainNavItems.push({ title: 'Správa včelařství', href: tenantsIndex(), icon: Building2 });
+        mainNavItems.push({
+            title: 'Správa včelařství',
+            href: tenantsIndex(),
+            icon: Building2,
+        });
     }
 
     return (
@@ -91,8 +135,12 @@ export function AppSidebar() {
             <SidebarContent>
                 {(tenantCount > 1 || auth.is_super_admin) && (
                     <div className="px-4 pb-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-                        {tenant ? `Včelařství: ${tenant.name}` : 'Žádné včelařství'}{' '}
-                        <Link href={tenantSelect()} className="underline">změnit</Link>
+                        {tenant
+                            ? `Včelařství: ${tenant.name}`
+                            : 'Žádné včelařství'}{' '}
+                        <Link href={tenantSelect()} className="underline">
+                            změnit
+                        </Link>
                     </div>
                 )}
                 <NavMain items={mainNavItems} />

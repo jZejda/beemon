@@ -12,6 +12,9 @@ export function deltaKg(grams: number | null | undefined): string {
 
 export function dateTime(iso: string | null | undefined): string {
     return iso
-        ? new Date(iso).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' })
+        ? new Date(iso).toLocaleString('cs-CZ', {
+              dateStyle: 'short',
+              timeStyle: 'short',
+          })
         : '—';
 }

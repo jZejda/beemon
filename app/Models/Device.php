@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
@@ -20,8 +20,8 @@ use Illuminate\Support\Str;
  * @property string $api_key_hash
  * @property string $api_key_hint
  * @property bool $active
- * @property Carbon|null $last_seen_at
- * @property Carbon|null $silent_notified_at
+ * @property CarbonInterface|null $last_seen_at
+ * @property CarbonInterface|null $silent_notified_at
  */
 #[Fillable(['hive_id', 'name', 'active'])]
 class Device extends Model

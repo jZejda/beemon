@@ -55,7 +55,7 @@ class HandleInertiaRequests extends Middleware
      * Oprávnění uživatele v aktuálním včelařství, pro skrývání prvků v UI.
      * Skutečná kontrola vždy probíhá na serveru.
      *
-     * @return list<string>
+     * @return array<int, string>
      */
     private function permissions(Request $request): array
     {
@@ -69,6 +69,6 @@ class HandleInertiaRequests extends Middleware
             return TenantPermission::values();
         }
 
-        return $user->getAllPermissions()->pluck('name')->values()->all();
+        return $user->getAllPermissions()->map(fn ($permission): string => (string) $permission->name)->values()->all();
     }
 }

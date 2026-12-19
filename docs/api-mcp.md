@@ -22,10 +22,10 @@ bez ohledu na diakritiku a velikost písmen) nebo ID. Příklad: „na louce jsm
 
 Stejné operace pod `/api/v1` (hlavička `Authorization: Bearer <token>`, `Accept: application/json`):
 
-| Metoda | Cesta | Poznámka |
-|---|---|---|
-| GET | `/locations`, `/hives` | |
-| GET / POST | `/harvests` | POST: `location`, `amount_kg`, volitelně `hive`, `harvested_on`, `honey_type`, `note`; GET `?year=` |
-| GET / POST | `/treatments` | POST: `product` a `location` nebo `hive`, volitelně `treated_on`, `note` |
+| Metoda     | Cesta                  | Poznámka                                                                                            |
+| ---------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| GET        | `/locations`, `/hives` |                                                                                                     |
+| GET / POST | `/harvests`            | POST: `location`, `amount_kg`, volitelně `hive`, `harvested_on`, `honey_type`, `note`; GET `?year=` |
+| GET / POST | `/treatments`          | POST: `product` a `location` nebo `hive`, volitelně `treated_on`, `note`                            |
 
 Neznámé nebo nejednoznačné stanoviště vrátí `422` se seznamem dostupných názvů.

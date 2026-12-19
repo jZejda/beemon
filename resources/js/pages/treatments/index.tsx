@@ -19,7 +19,13 @@ type Row = {
     note: string | null;
 };
 
-export default function Treatments({ treatments, locations }: { treatments: Row[]; locations: LocationWithHives[] }) {
+export default function Treatments({
+    treatments,
+    locations,
+}: {
+    treatments: Row[];
+    locations: LocationWithHives[];
+}) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const canManage = auth.can.includes('treatments.manage');
 
@@ -27,7 +33,10 @@ export default function Treatments({ treatments, locations }: { treatments: Row[
         <>
             <Head title="Ošetření" />
             <div className="space-y-8 p-4">
-                <Heading title="Ošetření" description="Léčení, krmení a další zásahy u včel. Jde zadávat i přes AI (MCP)." />
+                <Heading
+                    title="Ošetření"
+                    description="Léčení, krmení a další zásahy u včel. Jde zadávat i přes AI (MCP)."
+                />
 
                 {canManage && locations.length > 0 && (
                     <Card>
@@ -43,23 +52,49 @@ export default function Treatments({ treatments, locations }: { treatments: Row[
                             >
                                 {({ processing, errors }) => (
                                     <>
-                                        <TargetFields locations={locations} error={errors.location} />
+                                        <TargetFields
+                                            locations={locations}
+                                            error={errors.location}
+                                        />
                                         <div className="grid gap-2">
-                                            <Label htmlFor="product">Přípravek / druh ošetření</Label>
-                                            <Input id="product" name="product" required />
-                                            <InputError message={errors.product} />
+                                            <Label htmlFor="product">
+                                                Přípravek / druh ošetření
+                                            </Label>
+                                            <Input
+                                                id="product"
+                                                name="product"
+                                                required
+                                            />
+                                            <InputError
+                                                message={errors.product}
+                                            />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="treated_on">Datum</Label>
-                                            <Input id="treated_on" name="treated_on" type="date" defaultValue={new Date().toISOString().slice(0, 10)} />
-                                            <InputError message={errors.treated_on} />
+                                            <Label htmlFor="treated_on">
+                                                Datum
+                                            </Label>
+                                            <Input
+                                                id="treated_on"
+                                                name="treated_on"
+                                                type="date"
+                                                defaultValue={new Date()
+                                                    .toISOString()
+                                                    .slice(0, 10)}
+                                            />
+                                            <InputError
+                                                message={errors.treated_on}
+                                            />
                                         </div>
                                         <div className="grid gap-2 md:col-span-2">
-                                            <Label htmlFor="note">Poznámka</Label>
+                                            <Label htmlFor="note">
+                                                Poznámka
+                                            </Label>
                                             <Input id="note" name="note" />
                                         </div>
                                         <div>
-                                            <Button disabled={processing}>Zapsat</Button>
+                                            <Button disabled={processing}>
+                                                Zapsat
+                                            </Button>
                                         </div>
                                     </>
                                 )}
@@ -82,11 +117,19 @@ export default function Treatments({ treatments, locations }: { treatments: Row[
                         <tbody>
                             {treatments.map((t) => (
                                 <tr key={t.id} className="border-t">
-                                    <td className="p-3">{new Date(t.treated_on).toLocaleDateString('cs-CZ')}</td>
-                                    <td className="p-3 font-medium">{t.product}</td>
+                                    <td className="p-3">
+                                        {new Date(
+                                            t.treated_on,
+                                        ).toLocaleDateString('cs-CZ')}
+                                    </td>
+                                    <td className="p-3 font-medium">
+                                        {t.product}
+                                    </td>
                                     <td className="p-3">
                                         {t.location}
-                                        {t.hive ? ` / ${t.hive}` : ' (celé stanoviště)'}
+                                        {t.hive
+                                            ? ` / ${t.hive}`
+                                            : ' (celé stanoviště)'}
                                     </td>
                                     <td className="p-3">{t.note ?? ''}</td>
                                     <td className="p-3 text-right">
@@ -95,7 +138,17 @@ export default function Treatments({ treatments, locations }: { treatments: Row[
                                                 variant="outline"
                                                 size="sm"
                                                 onClick={() => {
-                                                    if (confirm('Smazat záznam?')) router.delete(destroy.url(t.id), { preserveScroll: true });
+                                                    if (
+                                                        confirm(
+                                                            'Smazat záznam?',
+                                                        )
+                                                    )
+                                                        router.delete(
+                                                            destroy.url(t.id),
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        );
                                                 }}
                                             >
                                                 Smazat
@@ -106,7 +159,10 @@ export default function Treatments({ treatments, locations }: { treatments: Row[
                             ))}
                             {treatments.length === 0 && (
                                 <tr>
-                                    <td className="p-3 text-muted-foreground" colSpan={5}>
+                                    <td
+                                        className="p-3 text-muted-foreground"
+                                        colSpan={5}
+                                    >
                                         Zatím žádná ošetření.
                                     </td>
                                 </tr>
