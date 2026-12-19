@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Tenant\DashboardController;
+use App\Http\Controllers\Tenant\DeviceController;
+use App\Http\Controllers\Tenant\HiveController;
+use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\TenantSelectController;
 use Illuminate\Support\Facades\Route;
@@ -22,7 +26,23 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Práce uvnitř vybraného včelařství
     Route::middleware('tenant')->group(function () {
-        Route::inertia('dashboard', 'dashboard')->name('dashboard');
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
+        Route::post('locations', [LocationController::class, 'store'])->name('locations.store');
+        Route::patch('locations/{location}', [LocationController::class, 'update'])->name('locations.update');
+        Route::delete('locations/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
+
+        Route::get('hives', [HiveController::class, 'index'])->name('hives.index');
+        Route::post('hives', [HiveController::class, 'store'])->name('hives.store');
+        Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
+        Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
+        Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');
+
+        Route::post('hives/{hive}/devices', [DeviceController::class, 'store'])->name('devices.store');
+        Route::patch('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
+        Route::post('devices/{device}/regenerate', [DeviceController::class, 'regenerate'])->name('devices.regenerate');
+        Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 
         Route::get('members', [MemberController::class, 'index'])->name('members.index');
         Route::post('members', [MemberController::class, 'store'])->name('members.store');

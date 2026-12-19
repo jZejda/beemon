@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, FolderGit2, LayoutGrid, Users } from 'lucide-react';
+import { Building2, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { index as hivesIndex } from '@/routes/hives';
+import { index as locationsIndex } from '@/routes/locations';
 import { index as membersIndex } from '@/routes/members';
 import { select as tenantSelect } from '@/routes/tenants';
 import type { Auth, NavItem, Tenant } from '@/types';
@@ -38,7 +40,15 @@ export function AppSidebar() {
     const mainNavItems: NavItem[] = [];
 
     if (tenant) {
-        mainNavItems.push({ title: 'Dashboard', href: dashboard(), icon: LayoutGrid });
+        mainNavItems.push({ title: 'Přehled', href: dashboard(), icon: LayoutGrid });
+
+        if (auth.can.includes('hives.view')) {
+            mainNavItems.push({ title: 'Úly', href: hivesIndex(), icon: Hexagon });
+        }
+
+        if (auth.can.includes('locations.view')) {
+            mainNavItems.push({ title: 'Stanoviště', href: locationsIndex(), icon: MapPin });
+        }
 
         if (auth.can.includes('members.view')) {
             mainNavItems.push({ title: 'Členové', href: membersIndex(), icon: Users });

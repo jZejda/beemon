@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateDevice;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantSelected;
 use App\Http\Middleware\HandleAppearance;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
+            'device' => AuthenticateDevice::class,
             'super_admin' => EnsureSuperAdmin::class,
             'tenant' => EnsureTenantSelected::class,
         ]);

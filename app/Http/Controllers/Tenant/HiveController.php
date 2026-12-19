@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers\Tenant;
+
+use App\Enums\TenantPermission;
+use App\Http\Controllers\Controller;
+use App\Models\Hive;
+use App\Models\Location;
+use App\Support\HiveOverview;
+use App\Support\TenantManager;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class HiveController extends Controller
+{
+    private const RANGES = ['24h' => 86400, '7d' => 604800, '30d' => 2592000];
+
+    /** Cílový počet bodů v grafu, delší období se průměruje do intervalů. */
+    private const CHART_POINTS = 300;
+
+    public function index(): Response
+    {
+        Gate::authorize(TenantPermission::HivesView->value);
+
+        return Inertia::render('hives/index', [
+            'hives' => HiveOverview::all(),
+            'locations' => Location::orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize(TenantPermission::HivesManage->value);
+
+        Hive::create($this->validated($request));
+
+        return back();
+    }
+
+    public function show(Request $request, Hive $hive): Response
+    {
+        Gate::authorize(TenantPermission::HivesView->value);
+
+        $range = array_key_exists($request->query('range'), self::RANGES) ? $request->query('range') : '7d';
+
+        return Inertia::render('hives/show', [
+            'hive' => $hive->load('location:id,name')->only(['id', 'name', 'note', 'location_id', 'location']),
+            'locations' => Location::orderBy('name')->get(['id', 'name']),
+            'range' => $range,
+            'points' => $this->points($hive, self::RANGES[$range]),
+            'devices' => $hive->devices()->orderBy('name')->get(['id', 'name', 'api_key_hint', 'active', 'last_seen_at']),
+            'newKey' => session('new_key'),
+        ]);
+    }
+
+    public function update(Request $request, Hive $hive): RedirectResponse
+    {
+        Gate::authorize(TenantPermission::HivesManage->value);
+
+        $hive->update($this->validated($request));
+
+        return back();
+    }
+
+    public function destroy(Hive $hive): RedirectResponse
+    {
+        Gate::authorize(TenantPermission::HivesManage->value);
+
+        $hive->delete();
+
+        return to_route('hives.index');
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:2000'],
+            // Vazba na stanoviště jen v rámci včelařství (Location má tenant scope).
+            'location_id' => ['required', Rule::exists('locations', 'id')->where('tenant_id', app(TenantManager::class)->id())],
+        ]);
+    }
+
+    /**
+     * @return Collection<int, array{t: string, weight_g: int, temperature_c: float|null}>
+     */
+    private function points(Hive $hive, int $seconds): Collection
+    {
+        $bucket = max(1, intdiv($seconds, self::CHART_POINTS));
+
+        return $hive->readings()
+            ->where('measured_at', '>=', now()->subSeconds($seconds))
+            ->orderBy('measured_at')
+            ->get(['measured_at', 'weight_g', 'temperature_c'])
+            ->groupBy(fn ($r) => intdiv($r->measured_at->getTimestamp(), $bucket))
+            ->map(fn (Collection $rows) => [
+                't' => $rows->first()->measured_at->toIso8601String(),
+                'weight_g' => (int) round($rows->avg('weight_g')),
+                'temperature_c' => $rows->whereNotNull('temperature_c')->isEmpty()
+                    ? null
+                    : round((float) $rows->whereNotNull('temperature_c')->avg('temperature_c'), 1),
+            ])
+            ->values();
+    }
+}

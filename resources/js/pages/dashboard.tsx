@@ -1,36 +1,50 @@
 import { Head } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
+import { HiveTable } from '@/components/hive-table';
+import type { HiveRow } from '@/components/hive-table';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboard } from '@/routes';
 
-export default function Dashboard() {
+type Props = {
+    hives: HiveRow[];
+    stats: { locations: number; devices: number; silent_devices: number } | null;
+};
+
+export default function Dashboard({ hives, stats }: Props) {
     return (
         <>
-            <Head title="Dashboard" />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
+            <Head title="Přehled" />
+            <div className="space-y-6 p-4">
+                {stats && (
+                    <div className="grid gap-4 md:grid-cols-4">
+                        <Stat title="Úlů" value={hives.length} />
+                        <Stat title="Stanovišť" value={stats.locations} />
+                        <Stat title="Vah" value={stats.devices} />
+                        <Stat
+                            title="Vah bez signálu (3 h+)"
+                            value={stats.silent_devices}
+                            warn={stats.silent_devices > 0}
+                        />
                     </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
+                )}
+                <HiveTable hives={hives} />
             </div>
         </>
     );
 }
 
+function Stat({ title, value, warn }: { title: string; value: number; warn?: boolean }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className={'text-3xl font-semibold ' + (warn ? 'text-red-600' : '')}>{value}</div>
+            </CardContent>
+        </Card>
+    );
+}
+
 Dashboard.layout = {
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-        },
-    ],
+    breadcrumbs: [{ title: 'Přehled', href: dashboard() }],
 };
