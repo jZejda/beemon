@@ -21,9 +21,8 @@ class DashboardController extends Controller
             'stats' => $canView ? [
                 'locations' => Location::count(),
                 'devices' => Device::count(),
-                'silent_devices' => Device::where('active', true)
-                    ->where(fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subHours(3)))
-                    ->count(),
+                'silent_devices' => Device::silent()->count(),
+                'silent_after_hours' => (int) config('beemon.silent_after_hours'),
             ] : null,
         ]);
     }

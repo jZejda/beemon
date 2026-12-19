@@ -53,7 +53,8 @@ class HiveController extends Controller
             'locations' => Location::orderBy('name')->get(['id', 'name']),
             'range' => $range,
             'points' => $this->points($hive, self::RANGES[$range]),
-            'devices' => $hive->devices()->orderBy('name')->get(['id', 'name', 'api_key_hint', 'active', 'last_seen_at']),
+            'devices' => $hive->devices()->orderBy('name')->get(['id', 'name', 'api_key_hint', 'active', 'last_seen_at', 'created_at'])
+                ->map(fn ($d) => [...$d->only(['id', 'name', 'api_key_hint', 'active', 'last_seen_at']), 'silent' => $d->isSilent()]),
             'newKey' => session('new_key'),
         ]);
     }

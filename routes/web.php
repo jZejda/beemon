@@ -11,7 +11,7 @@ use App\Http\Controllers\Tenant\TenantSelectController;
 use App\Http\Controllers\Tenant\TreatmentController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Výběr včelařství (uživatel může patřit do více)

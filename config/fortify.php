@@ -161,7 +161,7 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Registrace je vypnutá: včelařství zakládá správce platformy, členy zvou vlastníci.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

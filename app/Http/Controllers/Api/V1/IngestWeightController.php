@@ -38,7 +38,7 @@ class IngestWeightController extends Controller
             ],
         );
 
-        $device->forceFill(['last_seen_at' => now()])->save();
+        $device->forceFill(['last_seen_at' => now(), 'silent_notified_at' => null])->save();
 
         return response()->json([
             'id' => $reading->id,

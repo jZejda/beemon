@@ -14,7 +14,7 @@ import { destroy as destroyHive, index, show, update as updateHive } from '@/rou
 import type { Auth } from '@/types';
 
 type Point = { t: string; weight_g: number; temperature_c: number | null };
-type DeviceRow = { id: number; name: string; api_key_hint: string; active: boolean; last_seen_at: string | null };
+type DeviceRow = { id: number; name: string; api_key_hint: string; active: boolean; last_seen_at: string | null; silent: boolean };
 type Props = {
     hive: { id: number; name: string; note: string | null; location: { id: number; name: string } | null };
     locations: { id: number; name: string }[];
@@ -171,6 +171,7 @@ export default function HiveShow({ hive, locations, range, points, devices, newK
                                     <tr key={d.id} className="border-t">
                                         <td className="py-2 font-medium">
                                             {d.name} {!d.active && <Badge variant="secondary">vypnuto</Badge>}
+                                            {d.silent && <Badge variant="destructive">bez signálu</Badge>}
                                         </td>
                                         <td className="font-mono">{d.api_key_hint}…</td>
                                         <td>{dateTime(d.last_seen_at)}</td>

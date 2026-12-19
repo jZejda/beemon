@@ -6,7 +6,7 @@ import { dashboard } from '@/routes';
 
 type Props = {
     hives: HiveRow[];
-    stats: { locations: number; devices: number; silent_devices: number } | null;
+    stats: { locations: number; devices: number; silent_devices: number; silent_after_hours: number } | null;
 };
 
 export default function Dashboard({ hives, stats }: Props) {
@@ -20,7 +20,7 @@ export default function Dashboard({ hives, stats }: Props) {
                         <Stat title="Stanovišť" value={stats.locations} />
                         <Stat title="Vah" value={stats.devices} />
                         <Stat
-                            title="Vah bez signálu (3 h+)"
+                            title={`Vah bez signálu (${stats.silent_after_hours} h+)`}
                             value={stats.silent_devices}
                             warn={stats.silent_devices > 0}
                         />

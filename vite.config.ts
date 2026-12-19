@@ -6,6 +6,9 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+// Dev server běží v Sail kontejneru; port se mapuje na hostitele (VITE_PORT v compose.yaml).
+const vitePort = Number(process.env.VITE_PORT ?? 5173);
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
@@ -25,6 +28,11 @@ export default defineConfig({
         }),
     ]),
     server: {
+        host: '0.0.0.0',
+        port: vitePort,
+        strictPort: true,
+        origin: `http://localhost:${vitePort}`,
+        hmr: { host: 'localhost' },
         watch: {
             ignored: [
                 '**/.agents/**',

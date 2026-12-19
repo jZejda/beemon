@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,7 @@ use Illuminate\Support\Str;
  * @property string $api_key_hint
  * @property bool $active
  * @property Carbon|null $last_seen_at
+ * @property Carbon|null $silent_notified_at
  */
 #[Fillable(['hive_id', 'name', 'active'])]
 class Device extends Model
@@ -31,6 +33,7 @@ class Device extends Model
         return [
             'active' => 'boolean',
             'last_seen_at' => 'datetime',
+            'silent_notified_at' => 'datetime',
         ];
     }
 
@@ -38,6 +41,27 @@ class Device extends Model
     public function hive(): BelongsTo
     {
         return $this->belongsTo(Hive::class);
+    }
+
+    /**
+     * Aktivní váhy, které se neozvaly déle než zadaný počet hodin (nebo se nikdy neozvaly a jsou starší).
+     *
+     * @param  Builder<Device>  $query
+     */
+    public function scopeSilent(Builder $query, ?int $hours = null): void
+    {
+        $threshold = now()->subHours($hours ?? config('beemon.silent_after_hours'));
+
+        $query->where('devices.active', true)->where(fn (Builder $q) => $q
+            ->where('devices.last_seen_at', '<', $threshold)
+            ->orWhere(fn (Builder $q) => $q->whereNull('devices.last_seen_at')->where('devices.created_at', '<', $threshold)));
+    }
+
+    public function isSilent(): bool
+    {
+        $threshold = now()->subHours(config('beemon.silent_after_hours'));
+
+        return $this->active && ($this->last_seen_at ?? $this->created_at)?->lt($threshold);
     }
 
     public static function hashKey(string $plainKey): string
