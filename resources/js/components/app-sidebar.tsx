@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, ClipboardList, Droplet, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, Droplet, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -17,6 +17,7 @@ import { dashboard } from '@/routes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
 import { index as harvestsIndex } from '@/routes/harvests';
 import { index as hivesIndex } from '@/routes/hives';
+import { index as seasonIndex } from '@/routes/season';
 import { index as treatmentsIndex } from '@/routes/treatments';
 import { index as locationsIndex } from '@/routes/locations';
 import { index as membersIndex } from '@/routes/members';
@@ -58,6 +59,10 @@ export function AppSidebar() {
 
         if (auth.can.includes('treatments.view')) {
             mainNavItems.push({ title: 'Ošetření', href: treatmentsIndex(), icon: ClipboardList });
+        }
+
+        if (auth.can.includes('hives.view') && auth.can.includes('harvests.view')) {
+            mainNavItems.push({ title: 'Sezóna', href: seasonIndex(), icon: CalendarDays });
         }
 
         if (auth.can.includes('members.view')) {
