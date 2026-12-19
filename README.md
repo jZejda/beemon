@@ -31,9 +31,9 @@ make help        # přehled příkazů
 Aplikace: <http://localhost:8090>, e-maily (Mailpit): <http://localhost:8026>.
 Ukázkové účty (jen lokálně, po `make install` a `make fresh`):
 
-| Účet | Heslo | Role |
-|---|---|---|
-| `admin@beemon.test` | `password` | super admin |
+| Účet                   | Heslo      | Role                           |
+| ---------------------- | ---------- | ------------------------------ |
+| `admin@beemon.test`    | `password` | super admin                    |
 | `vlastnik@beemon.test` | `password` | vlastník ukázkového včelařství |
 
 Časté příkazy: `make dev` (Vite s hot reloadem, po něm `make build`), `make check` (styl, typy,

@@ -7,7 +7,7 @@ PINT    = $(SAIL) bin pint
 APP_URL = http://localhost:8090
 
 .DEFAULT_GOAL = help
-.PHONY: help deploy deploy-tag deploy-rollback deploy-releases deploy-status deploy-logs deploy-config admin-create install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix test check mail sync-roles check-devices check-weight-drops
+.PHONY: help deploy deploy-tag deploy-rollback deploy-releases deploy-status deploy-logs deploy-config admin-create install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix phpstan front front-fix test check mail sync-roles check-devices check-weight-drops
 
 help: ## Vypíše seznam příkazů
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}{printf "\033[32m%-16s\033[0m %s\n", $$1, $$2}'
@@ -77,6 +77,15 @@ types: ## Kontrola typů TypeScriptu
 	@$(SAIL) pnpm types:check
 
 ## —— Kvalita ————————————————————————————————————————————————————————
+phpstan: ## PHPStan (statická analýza PHP)
+	@$(SAIL) composer types:check
+
+front: ## Lint a formát frontendu (oxlint/oxfmt přes vp check)
+	@$(SAIL) pnpm check
+
+front-fix: ## Opraví formát frontendu a markdownu
+	@$(SAIL) pnpm check:fix
+
 test: ## Spustí testy
 	@$(ARTISAN) test --compact
 
@@ -86,7 +95,7 @@ lint: ## Pint: jen ukáže chyby stylu
 lint-fix: ## Pint: opraví styl změněných souborů
 	@$(PINT) --dirty
 
-check: lint types build test ## Styl, typy, build a testy dohromady (testy stránek potřebují sestavený frontend)
+check: lint phpstan front types build test ## Úplná kontrola jako v CI: styl, PHPStan, frontend, typy, build, testy
 
 ## —— Aplikace ——————————————————————————————————————————————————————
 sync-roles: ## Znovu nastaví oprávnění výchozích rolí ve všech včelařstvích
