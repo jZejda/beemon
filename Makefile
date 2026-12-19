@@ -68,7 +68,7 @@ dev: ## Vite dev server s hot reloadem (Ctrl+C ukončí; pak spusť make build)
 	@$(SAIL) pnpm dev
 
 dev-stop: ## Zastaví zapomenutý Vite dev server a smaže public/hot (když stránky hledají assety na :5174)
-	@$(SAIL) exec laravel.test sh -c 'pkill -f "vp dev" || true'
+	@$(SAIL) exec laravel.test sh -c 'pkill -f "[v]p dev" || true'
 	@rm -f public/hot
 
 types: ## Kontrola typů TypeScriptu
