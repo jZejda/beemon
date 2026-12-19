@@ -47,4 +47,4 @@ build a testy), `make fresh` (znovu naplní databázi), `make test`.
 
 ## Licence
 
-Zatím bez licence, všechna práva vyhrazena. Repo je veřejné jen pro čtení.
+[MIT](LICENSE)
