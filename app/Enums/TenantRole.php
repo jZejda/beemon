@@ -36,10 +36,16 @@ enum TenantRole: string
                 TenantPermission::LocationsView,
                 TenantPermission::HivesView,
                 TenantPermission::HivesManage,
+                TenantPermission::HarvestsView,
+                TenantPermission::HarvestsManage,
+                TenantPermission::TreatmentsView,
+                TenantPermission::TreatmentsManage,
             ],
             self::Viewer => [
                 TenantPermission::LocationsView,
                 TenantPermission::HivesView,
+                TenantPermission::HarvestsView,
+                TenantPermission::TreatmentsView,
             ],
         };
     }

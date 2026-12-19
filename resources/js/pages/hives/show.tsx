@@ -1,5 +1,5 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -10,13 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dateTime, deltaKg, kg } from '@/lib/format';
 import { destroy as destroyDevice, regenerate, store as storeDevice, update as updateDevice } from '@/routes/devices';
-import { destroy as destroyHive, index, show } from '@/routes/hives';
+import { destroy as destroyHive, index, show, update as updateHive } from '@/routes/hives';
 import type { Auth } from '@/types';
 
 type Point = { t: string; weight_g: number; temperature_c: number | null };
 type DeviceRow = { id: number; name: string; api_key_hint: string; active: boolean; last_seen_at: string | null };
 type Props = {
     hive: { id: number; name: string; note: string | null; location: { id: number; name: string } | null };
+    locations: { id: number; name: string }[];
     range: '24h' | '7d' | '30d';
     points: Point[];
     devices: DeviceRow[];
@@ -29,7 +30,7 @@ const ranges: { value: Props['range']; label: string }[] = [
     { value: '30d', label: '30 dní' },
 ];
 
-export default function HiveShow({ hive, range, points, devices, newKey }: Props) {
+export default function HiveShow({ hive, locations, range, points, devices, newKey }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const canDevices = auth.can.includes('devices.manage');
     const canManage = auth.can.includes('hives.manage');
@@ -109,18 +110,34 @@ export default function HiveShow({ hive, range, points, devices, newKey }: Props
                                             }
                                         />
                                         <YAxis
+                                            yAxisId="kg"
                                             domain={['auto', 'auto']}
                                             tickFormatter={(v) => `${Number(v).toFixed(1)}`}
                                             unit=" kg"
                                             width={70}
                                         />
+                                        <YAxis yAxisId="temp" orientation="right" unit=" °C" width={60} tickFormatter={(v) => `${Math.round(v)}`} />
                                         <Tooltip
                                             labelFormatter={(v) => dateTime(new Date(v as number).toISOString())}
-                                            formatter={(v) => [`${Number(v).toFixed(2)} kg`, 'Váha']}
+                                            formatter={(v, name) => [name === 'Váha' ? `${Number(v).toFixed(2)} kg` : `${Number(v).toFixed(1)} °C`, name]}
+                                        />
+                                        <Legend />
+                                        <Line
+                                            yAxisId="temp"
+                                            type="monotone"
+                                            dataKey="temp"
+                                            name="Teplota"
+                                            stroke="#f59e0b"
+                                            strokeWidth={1.5}
+                                            dot={false}
+                                            connectNulls
+                                            isAnimationActive={false}
                                         />
                                         <Line
+                                            yAxisId="kg"
                                             type="monotone"
                                             dataKey="kg"
+                                            name="Váha"
                                             stroke="var(--primary)"
                                             strokeWidth={2}
                                             dot={false}
@@ -227,6 +244,48 @@ export default function HiveShow({ hive, range, points, devices, newKey }: Props
                         )}
                     </CardContent>
                 </Card>
+
+                {canManage && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Upravit úl</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <Form {...updateHive.form(hive.id)} options={{ preserveScroll: true }} className="grid gap-4 md:grid-cols-4 md:items-end">
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hive-name">Název</Label>
+                                            <Input id="hive-name" name="name" defaultValue={hive.name} required />
+                                            <InputError message={errors.name} />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hive-location">Stanoviště</Label>
+                                            <select
+                                                id="hive-location"
+                                                name="location_id"
+                                                defaultValue={hive.location?.id}
+                                                className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                            >
+                                                {locations.map((l) => (
+                                                    <option key={l.id} value={l.id}>
+                                                        {l.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={errors.location_id} />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hive-note">Poznámka</Label>
+                                            <Input id="hive-note" name="note" defaultValue={hive.note ?? ''} />
+                                        </div>
+                                        <Button disabled={processing}>Uložit</Button>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {canManage && (
                     <div>

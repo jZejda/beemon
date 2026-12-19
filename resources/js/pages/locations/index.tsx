@@ -1,11 +1,12 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { destroy, index, store } from '@/routes/locations';
+import { destroy, index, store, update } from '@/routes/locations';
 import type { Auth } from '@/types';
 
 type LocationRow = {
@@ -20,6 +21,7 @@ type LocationRow = {
 export default function Locations({ locations }: { locations: LocationRow[] }) {
     const { auth, errors } = usePage<{ auth: Auth; errors: Record<string, string> }>().props;
     const canManage = auth.can.includes('locations.manage');
+    const [editingId, setEditingId] = useState<number | null>(null);
 
     return (
         <>
@@ -77,41 +79,85 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {locations.map((l) => (
-                                <tr key={l.id} className="border-t">
-                                    <td className="p-3 font-medium">{l.name}</td>
-                                    <td className="p-3">{l.hives_count}</td>
-                                    <td className="p-3">
-                                        {l.latitude && l.longitude ? (
-                                            <a
-                                                className="underline"
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                href={`https://mapy.cz/zakladni?q=${l.latitude},${l.longitude}`}
+                            {locations.map((l) =>
+                                editingId === l.id ? (
+                                    <tr key={l.id} className="border-t bg-muted/30">
+                                        <td className="p-3" colSpan={4}>
+                                            <Form
+                                                {...update.form(l.id)}
+                                                options={{ preserveScroll: true }}
+                                                onSuccess={() => setEditingId(null)}
+                                                className="grid gap-3 md:grid-cols-5 md:items-end"
                                             >
-                                                {Number(l.latitude).toFixed(4)}, {Number(l.longitude).toFixed(4)}
-                                            </a>
-                                        ) : (
-                                            '—'
-                                        )}
-                                    </td>
-                                    <td className="p-3 text-right">
-                                        {canManage && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => {
-                                                    if (confirm(`Smazat stanoviště ${l.name}?`)) {
-                                                        router.delete(destroy.url(l.id), { preserveScroll: true });
-                                                    }
-                                                }}
-                                            >
-                                                Smazat
-                                            </Button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <div className="grid gap-1 md:col-span-2">
+                                                            <Label htmlFor={`n-${l.id}`}>Název</Label>
+                                                            <Input id={`n-${l.id}`} name="name" defaultValue={l.name} required />
+                                                            <InputError message={errors.name} />
+                                                        </div>
+                                                        <div className="grid gap-1">
+                                                            <Label htmlFor={`la-${l.id}`}>Šířka</Label>
+                                                            <Input id={`la-${l.id}`} name="latitude" defaultValue={l.latitude ?? ''} inputMode="decimal" />
+                                                            <InputError message={errors.latitude} />
+                                                        </div>
+                                                        <div className="grid gap-1">
+                                                            <Label htmlFor={`lo-${l.id}`}>Délka</Label>
+                                                            <Input id={`lo-${l.id}`} name="longitude" defaultValue={l.longitude ?? ''} inputMode="decimal" />
+                                                            <InputError message={errors.longitude} />
+                                                        </div>
+                                                        <div className="flex gap-2">
+                                                            <Button disabled={processing}>Uložit</Button>
+                                                            <Button type="button" variant="outline" onClick={() => setEditingId(null)}>
+                                                                Zrušit
+                                                            </Button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    <tr key={l.id} className="border-t">
+                                        <td className="p-3 font-medium">{l.name}</td>
+                                        <td className="p-3">{l.hives_count}</td>
+                                        <td className="p-3">
+                                            {l.latitude && l.longitude ? (
+                                                <a
+                                                    className="underline"
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    href={`https://mapy.cz/zakladni?q=${l.latitude},${l.longitude}`}
+                                                >
+                                                    {Number(l.latitude).toFixed(4)}, {Number(l.longitude).toFixed(4)}
+                                                </a>
+                                            ) : (
+                                                '—'
+                                            )}
+                                        </td>
+                                        <td className="space-x-2 p-3 text-right">
+                                            {canManage && (
+                                                <>
+                                                    <Button variant="outline" size="sm" onClick={() => setEditingId(l.id)}>
+                                                        Upravit
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            if (confirm(`Smazat stanoviště ${l.name}?`)) {
+                                                                router.delete(destroy.url(l.id), { preserveScroll: true });
+                                                            }
+                                                        }}
+                                                    >
+                                                        Smazat
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ),
+                            )}
                             {locations.length === 0 && (
                                 <tr>
                                     <td className="p-3 text-muted-foreground" colSpan={4}>

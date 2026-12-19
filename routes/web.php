@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\DeviceController;
+use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveController;
 use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\TenantSelectController;
+use App\Http\Controllers\Tenant\TreatmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -38,6 +40,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');
+
+        Route::get('harvests', [HarvestController::class, 'index'])->name('harvests.index');
+        Route::post('harvests', [HarvestController::class, 'store'])->name('harvests.store');
+        Route::delete('harvests/{harvest}', [HarvestController::class, 'destroy'])->name('harvests.destroy');
+
+        Route::get('treatments', [TreatmentController::class, 'index'])->name('treatments.index');
+        Route::post('treatments', [TreatmentController::class, 'store'])->name('treatments.store');
+        Route::delete('treatments/{treatment}', [TreatmentController::class, 'destroy'])->name('treatments.destroy');
 
         Route::post('hives/{hive}/devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::patch('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');

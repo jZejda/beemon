@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
+import { Building2, ClipboardList, Droplet, FolderGit2, Hexagon, LayoutGrid, MapPin, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,7 +15,9 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { index as harvestsIndex } from '@/routes/harvests';
 import { index as hivesIndex } from '@/routes/hives';
+import { index as treatmentsIndex } from '@/routes/treatments';
 import { index as locationsIndex } from '@/routes/locations';
 import { index as membersIndex } from '@/routes/members';
 import { select as tenantSelect } from '@/routes/tenants';
@@ -48,6 +50,14 @@ export function AppSidebar() {
 
         if (auth.can.includes('locations.view')) {
             mainNavItems.push({ title: 'Stanoviště', href: locationsIndex(), icon: MapPin });
+        }
+
+        if (auth.can.includes('harvests.view')) {
+            mainNavItems.push({ title: 'Med', href: harvestsIndex(), icon: Droplet });
+        }
+
+        if (auth.can.includes('treatments.view')) {
+            mainNavItems.push({ title: 'Ošetření', href: treatmentsIndex(), icon: ClipboardList });
         }
 
         if (auth.can.includes('members.view')) {
