@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Tenants\CreateTenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,7 +19,8 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard()
     {
-        $user = User::factory()->create();
+        $tenant = app(CreateTenant::class)->handle('Test', 'owner@example.com');
+        $user = User::where('email', 'owner@example.com')->firstOrFail();
         $this->actingAs($user);
 
         $response = $this->get(route('dashboard'));

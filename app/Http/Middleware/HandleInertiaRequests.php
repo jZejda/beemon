@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TenantPermission;
+use App\Support\TenantManager;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,8 +42,33 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'is_super_admin' => (bool) $request->user()?->is_super_admin,
+                'can' => $this->permissions($request),
             ],
+            'tenant' => fn () => app(TenantManager::class)->get()?->only(['id', 'name', 'slug']),
+            'tenantCount' => fn () => $request->user()?->tenants()->count() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Oprávnění uživatele v aktuálním včelařství, pro skrývání prvků v UI.
+     * Skutečná kontrola vždy probíhá na serveru.
+     *
+     * @return list<string>
+     */
+    private function permissions(Request $request): array
+    {
+        $user = $request->user();
+
+        if (! $user || app(TenantManager::class)->get() === null) {
+            return [];
+        }
+
+        if ($user->is_super_admin) {
+            return TenantPermission::values();
+        }
+
+        return $user->getAllPermissions()->pluck('name')->values()->all();
     }
 }

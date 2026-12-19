@@ -2,24 +2,31 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Tenants\CreateTenant;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Pouze pro lokální vývoj: super admin a ukázkové včelařství.
+     * Na produkci se super admin zakládá ručně (artisan tinker).
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (app()->isProduction()) {
+            return;
+        }
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $admin = User::factory()->create([
+            'name' => 'Super Admin',
+            'email' => 'admin@beemon.test',
+            'password' => 'password',
         ]);
+        $admin->is_super_admin = true;
+        $admin->save();
+
+        app(CreateTenant::class)->handle('Ukázkové včelařství', 'vlastnik@beemon.test', 'Vlastník');
+        User::where('email', 'vlastnik@beemon.test')->update(['password' => bcrypt('password')]);
     }
 }

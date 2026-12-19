@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Výchozí role každého včelařství. Vytvoří se při založení tenanta
+ * a oprávnění k nim se dají později upravovat.
+ */
+enum TenantRole: string
+{
+    case Owner = 'owner';
+    case Manager = 'manager';
+    case Beekeeper = 'beekeeper';
+    case Viewer = 'viewer';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Owner => 'Vlastník',
+            self::Manager => 'Správce',
+            self::Beekeeper => 'Včelař',
+            self::Viewer => 'Pozorovatel',
+        };
+    }
+
+    /** @return list<TenantPermission> */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::Owner => TenantPermission::cases(),
+            self::Manager => array_values(array_filter(
+                TenantPermission::cases(),
+                fn (TenantPermission $p) => $p !== TenantPermission::MembersManage,
+            )),
+            self::Beekeeper => [
+                TenantPermission::LocationsView,
+                TenantPermission::HivesView,
+                TenantPermission::HivesManage,
+            ],
+            self::Viewer => [
+                TenantPermission::LocationsView,
+                TenantPermission::HivesView,
+            ],
+        };
+    }
+}

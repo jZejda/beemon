@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Support\TenantManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(TenantManager::class);
     }
 
     /**
@@ -24,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Super admin smí vše (v rámci libovolného včelařství).
+        Gate::before(fn ($user) => $user->is_super_admin ? true : null);
     }
 
     /**
