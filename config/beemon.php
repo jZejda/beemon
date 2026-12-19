@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // Tajný klíč pro spouštění plánovače přes HTTP (cron na hostingu): GET /api/cron/{klíč}.
+    // Prázdný = endpoint vypnutý. Vygeneruj např. `openssl rand -hex 24`.
+    'cron_key' => env('BEEMON_CRON_KEY', ''),
+
     // Po kolika hodinách bez měření se váha považuje za mlčící a správcům jde upozornění.
     'silent_after_hours' => (int) env('BEEMON_SILENT_AFTER_HOURS', 3),
 

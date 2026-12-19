@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\V1\IngestWeightController;
 use App\Http\Controllers\Api\V1\RecordController;
 use Illuminate\Http\Request;
@@ -23,3 +24,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'token.tenant', 'throttle:60,1'
     Route::get('treatments', [RecordController::class, 'treatments']);
     Route::post('treatments', [RecordController::class, 'storeTreatment']);
 });
+
+// Plánovač přes HTTP pro cron hostingu (klíč v adrese, viz CronController)
+Route::get('cron/{key}', CronController::class)->middleware('throttle:30,1')->name('api.cron');
