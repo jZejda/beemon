@@ -13,9 +13,9 @@ Route::get('/user', function (Request $request) {
 
 // Zařízení (Arduino) – autentizace klíčem X-Api-Key
 Route::prefix('v1')->middleware('throttle:ingest')->group(function () {
-    Route::post('ingest/weight', IngestWeightController::class)->middleware('device')->name('api.ingest.weight');
+    Route::post('ingest/weight', IngestWeightController::class)->middleware(['log.ingest', 'device'])->name('api.ingest.weight');
     // Brána s více váhami, klíč patří bráně
-    Route::post('ingest/weights', IngestWeightsController::class)->middleware('gateway')->name('api.ingest.weights');
+    Route::post('ingest/weights', IngestWeightsController::class)->middleware(['log.ingest', 'gateway'])->name('api.ingest.weights');
 });
 
 // Interní API s osobním tokenem (Sanctum), token je vázaný na jedno včelařství

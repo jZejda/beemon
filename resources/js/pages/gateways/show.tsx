@@ -19,6 +19,7 @@ import {
 import { destroy, index, regenerate, show, update } from '@/routes/gateways';
 import { store as storeChannel } from '@/routes/gateways/channels';
 import { show as showHive } from '@/routes/hives';
+import { index as ingestLog } from '@/routes/ingest-log';
 import type { Auth } from '@/types';
 
 type Channel = {
@@ -100,6 +101,15 @@ export default function GatewayShow({
                             <Badge variant="destructive">bez signálu</Badge>
                         )}
                     </div>
+                    <Button variant="outline" size="sm" asChild>
+                        <Link
+                            href={ingestLog.url({
+                                query: { gateway: gateway.id },
+                            })}
+                        >
+                            Log měření
+                        </Link>
+                    </Button>
                 </div>
 
                 {newKey && <NewKey newKey={newKey} />}

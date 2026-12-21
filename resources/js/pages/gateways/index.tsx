@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dateTime, environment } from '@/lib/format';
 import { index, show, store } from '@/routes/gateways';
+import { index as ingestLog } from '@/routes/ingest-log';
 import type { Auth } from '@/types';
 
 export type GatewaySummary = {
@@ -38,10 +39,15 @@ export default function Gateways({ gateways, locations }: Props) {
         <>
             <Head title="Brány" />
             <div className="space-y-8 p-4">
-                <Heading
-                    title="Brány"
-                    description="Jednotky na stanovištích, které posílají váhy z více úlů a teplotu s vlhkostí."
-                />
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <Heading
+                        title="Brány"
+                        description="Jednotky na stanovištích, které posílají váhy z více úlů a teplotu s vlhkostí."
+                    />
+                    <Button variant="outline" asChild>
+                        <Link href={ingestLog()}>Log měření</Link>
+                    </Button>
+                </div>
 
                 {canManage && (
                     <Card>

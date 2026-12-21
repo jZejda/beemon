@@ -47,3 +47,9 @@ Neznámé nebo nejednoznačné stanoviště vrátí `422` se seznamem dostupnýc
 
 Nástavky (sklad, pořadí v úlu, počet rámků, mřížka, rámkové míry) zatím nemají API ani MCP, upravují se
 jen ve webové aplikaci. Zápis typu `boxes` přes API nebo MCP přidá jen záznam do deníku, uspořádání úlu nezmění.
+
+## Ladění příjmu z vah
+
+Přijatá i odmítnutá data ukazuje ve webové aplikaci „Log měření“ (`/ingest-log`, z obrazovky Brány nebo z detailu úlu).
+Mezi odmítnuté patří chybný nebo vypnutý klíč, chybná data a u bran i nepřiřazený kanál nebo vadná hodnota.
+Uchovávají se 30 dní, nejvýš 10 záznamů za minutu na zařízení. Požadavek s neznámým klíčem vidí jen správce aplikace.

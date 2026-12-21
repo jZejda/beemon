@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dateTime, deltaKg, kg } from '@/lib/format';
+import { index as ingestLog } from '@/routes/ingest-log';
 import {
     destroy as destroyDevice,
     regenerate,
@@ -361,8 +362,17 @@ export default function HiveShow({
                 )}
 
                 <Card>
-                    <CardHeader>
+                    <CardHeader className="flex flex-row items-center justify-between">
                         <CardTitle>Váhy (zařízení)</CardTitle>
+                        <Button size="sm" variant="outline" asChild>
+                            <Link
+                                href={ingestLog.url({
+                                    query: { hive: hive.id },
+                                })}
+                            >
+                                Log měření
+                            </Link>
+                        </Button>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {newKey && <NewKey newKey={newKey} />}

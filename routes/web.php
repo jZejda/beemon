@@ -10,6 +10,7 @@ use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveCompareController;
 use App\Http\Controllers\Tenant\HiveController;
 use App\Http\Controllers\Tenant\HiveScanController;
+use App\Http\Controllers\Tenant\IngestLogController;
 use App\Http\Controllers\Tenant\JournalController;
 use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
@@ -77,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('treatments', [TreatmentController::class, 'store'])->name('treatments.store');
         Route::delete('treatments/{treatment}', [TreatmentController::class, 'destroy'])->name('treatments.destroy');
 
+        Route::get('ingest-log', IngestLogController::class)->name('ingest-log.index');
         Route::get('gateways', [GatewayController::class, 'index'])->name('gateways.index');
         Route::post('gateways', [GatewayController::class, 'store'])->name('gateways.store');
         Route::get('gateways/{gateway}', [GatewayController::class, 'show'])->name('gateways.show');

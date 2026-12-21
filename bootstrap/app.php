@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantSelected;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LogRejectedIngest;
 use App\Http\Middleware\SetCurrentTenant;
 use App\Http\Middleware\SetTenantFromToken;
 use Illuminate\Foundation\Application;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'device' => AuthenticateDevice::class,
             'gateway' => AuthenticateGateway::class,
+            'log.ingest' => LogRejectedIngest::class,
             'super_admin' => EnsureSuperAdmin::class,
             'token.tenant' => SetTenantFromToken::class,
             'tenant' => EnsureTenantSelected::class,
