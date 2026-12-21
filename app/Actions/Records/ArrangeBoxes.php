@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 class ArrangeBoxes
 {
     /**
-     * @param  list<array{hive_id: int, boxes: list<array{id: int, orientation: string|null}>}>  $stacks  nástavky odspodu
+     * @param  list<array{hive_id: int, boxes: list<array{id: int, orientation: string|null, frames: int|null, excluder: bool}>}>  $stacks  nástavky odspodu
      * @return int počet změněných úlů
      *
      * @throws ValidationException
@@ -35,7 +35,13 @@ class ArrangeBoxes
                     $this->fail('Jeden nástavek nemůže být na dvou místech.');
                 }
 
-                $wanted[$box['id']] = ['hive_id' => $stack['hive_id'], 'position' => $index + 1, 'orientation' => $box['orientation']];
+                $wanted[$box['id']] = [
+                    'hive_id' => $stack['hive_id'],
+                    'position' => $index + 1,
+                    'orientation' => $box['orientation'],
+                    'frames' => $box['frames'],
+                    'excluder_above' => $box['excluder'],
+                ];
             }
         }
 
@@ -58,8 +64,15 @@ class ArrangeBoxes
                 $current = $open->get($boxId);
                 $next = $wanted[$boxId] ?? null;
 
+                if ($next) {
+                    $box = $boxes->get($boxId) ?? $this->fail('Neznámý nástavek.');
+                    $next['frames'] ??= $current->frames ?? $box->frames;
+                    $box->update(['frames' => $next['frames']]);
+                }
+
                 if ($current && $next && $current->hive_id === $next['hive_id']
-                    && $current->position === $next['position'] && $current->orientation === $next['orientation']) {
+                    && $current->position === $next['position'] && $current->orientation === $next['orientation']
+                    && $current->frames === $next['frames'] && $current->excluder_above === $next['excluder_above']) {
                     continue;
                 }
 
@@ -92,7 +105,7 @@ class ArrangeBoxes
     }
 
     /**
-     * @param  list<array{hive_id: int, boxes: list<array{id: int, orientation: string|null}>}>  $stacks
+     * @param  list<array{hive_id: int, boxes: list<array{id: int, orientation: string|null, frames: int|null, excluder: bool}>}>  $stacks
      * @param  Collection<int, Box>  $boxes
      */
     private function checkFootprint(array $stacks, Collection $boxes): void
@@ -110,7 +123,7 @@ class ArrangeBoxes
 
     /**
      * @param  Collection<int, int>  $hiveIds
-     * @return array<int, array<int, string|null>> úl => [nástavek => orientace] odspodu
+     * @return array<int, array<int, BoxPlacement>> úl => [nástavek => umístění] odspodu
      */
     private function stacks(Collection $hiveIds): array
     {
@@ -118,7 +131,7 @@ class ArrangeBoxes
         $stacks = [];
 
         foreach ($rows as $row) {
-            $stacks[$row->hive_id][$row->box_id] = $row->orientation;
+            $stacks[$row->hive_id][$row->box_id] = $row;
         }
 
         return $stacks;
@@ -126,13 +139,14 @@ class ArrangeBoxes
 
     /**
      * @param  Collection<int, int>  $hiveIds
-     * @param  array<int, array<int, string|null>>  $before
-     * @param  array<int, array<int, string|null>>  $after
+     * @param  array<int, array<int, BoxPlacement>>  $before
+     * @param  array<int, array<int, BoxPlacement>>  $after
      * @param  Collection<int, Box>  $boxes
      */
     private function log(Collection $hiveIds, array $before, array $after, Collection $boxes, string $date, ?Authenticatable $user): int
     {
         $sizes = FrameCatalog::all();
+        $code = fn (int $id) => $boxes->get($id)->code ?? "#{$id}";
         $name = fn (int $id) => ($box = $boxes->get($id))
             ? $box->code.' ('.($sizes->get($box->frame_size)['dimensions'] ?? $box->frame_size).')'
             : "#{$id}";
@@ -150,14 +164,31 @@ class ArrangeBoxes
 
             foreach (array_keys($new) as $level => $id) {
                 if (! array_key_exists($id, $old)) {
-                    $parts[] = 'přidán '.$name($id).' jako '.($level + 1).'. odspodu, '.$orientation($new[$id]);
-                } elseif ($old[$id] !== $new[$id]) {
-                    $parts[] = $name($id).' otočen: '.$orientation($new[$id]);
+                    $parts[] = 'přidán '.$name($id).' jako '.($level + 1).'. odspodu, '.$orientation($new[$id]->orientation).', rámků: '.$new[$id]->frames;
+
+                    continue;
+                }
+
+                if ($old[$id]->orientation !== $new[$id]->orientation) {
+                    $parts[] = $name($id).' otočen: '.$orientation($new[$id]->orientation);
+                }
+
+                if ($old[$id]->frames !== $new[$id]->frames) {
+                    $parts[] = $name($id).': rámků '.$old[$id]->frames.' → '.$new[$id]->frames;
                 }
             }
 
             foreach (array_keys(array_diff_key($old, $new)) as $id) {
                 $parts[] = 'odebrán '.$name($id);
+            }
+
+            foreach ($old + $new as $id => $row) {
+                $had = isset($old[$id]) && $old[$id]->excluder_above;
+                $has = isset($new[$id]) && $new[$id]->excluder_above;
+
+                if ($had !== $has) {
+                    $parts[] = 'mřížka nad '.$code($id).($has ? ' vložena' : ' odebrána');
+                }
             }
 
             $kept = fn (array $stack, array $other) => array_values(array_intersect(array_keys($stack), array_keys($other)));

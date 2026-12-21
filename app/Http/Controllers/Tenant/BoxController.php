@@ -13,6 +13,7 @@ use App\Support\FrameCatalog;
 use App\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -45,10 +46,10 @@ class BoxController extends Controller
                 'name' => $h->name,
                 'code' => $h->code,
                 'boxes' => $placements->where('hive_id', $h->id)
-                    ->map(fn (BoxPlacement $p) => $this->box($p->box, $p->orientation, $sizes->get($p->box->frame_size)))->values(),
+                    ->map(fn (BoxPlacement $p) => $this->box($p->box, $sizes->get($p->box->frame_size), $p))->values(),
             ])->values(),
             'storage' => Box::whereNull('retired_on')->whereNotIn('id', $placements->pluck('box_id'))->orderBy('code')->get()
-                ->map(fn (Box $b) => $this->box($b, null, $sizes->get($b->frame_size))),
+                ->map(fn (Box $b) => $this->box($b, $sizes->get($b->frame_size))),
             'sizes' => $sizes->values(),
         ]);
     }
@@ -99,6 +100,13 @@ class BoxController extends Controller
             'stacks.*.boxes' => ['present', 'array', 'max:20'],
             'stacks.*.boxes.*.id' => ['required', 'integer', Rule::exists('boxes', 'id')->where('tenant_id', $tenant)->whereNull('retired_on')],
             'stacks.*.boxes.*.orientation' => ['nullable', 'in:warm,cold'],
+            'stacks.*.boxes.*.frames' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'stacks.*.boxes.*.excluder' => ['nullable', 'boolean'],
+            'stacks.*.boxes.*.note' => ['nullable', 'string', 'max:200'],
+            'storage' => ['nullable', 'array', 'max:500'],
+            'storage.*.id' => ['required', 'integer', Rule::exists('boxes', 'id')->where('tenant_id', $tenant)->whereNull('retired_on')],
+            'storage.*.frames' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'storage.*.note' => ['nullable', 'string', 'max:200'],
         ]);
 
         $stacks = [];
@@ -110,30 +118,70 @@ class BoxController extends Controller
                 $boxes[] = [
                     'id' => (int) $box['id'],
                     'orientation' => isset($box['orientation']) ? (string) $box['orientation'] : null,
+                    'frames' => isset($box['frames']) ? (int) $box['frames'] : null,
+                    'excluder' => (bool) ($box['excluder'] ?? false),
                 ];
             }
 
             $stacks[] = ['hive_id' => (int) $stack['hive_id'], 'boxes' => $boxes];
         }
 
-        $action->handle($stacks, $request->string('date')->value(), $request->user());
+        DB::transaction(function () use ($request, $action, $stacks) {
+            $action->handle($stacks, $request->string('date')->value(), $request->user());
+            $this->updateBoxes($request);
+        });
 
         return back();
     }
 
+    /** Popis patří nástavku; počet rámků se tu mění jen u nástavků ve skladu. */
+    private function updateBoxes(Request $request): void
+    {
+        $entries = array_values($request->array('storage'));
+
+        foreach ($request->array('stacks') as $stack) {
+            foreach ($stack['boxes'] ?? [] as $entry) {
+                $entries[] = $entry;
+            }
+        }
+
+        $boxes = Box::with(['placements' => fn ($q) => $q->whereNull('to_date')])
+            ->whereKey(array_column($entries, 'id'))->get()->keyBy('id');
+
+        foreach ($entries as $entry) {
+            $box = $boxes->get((int) $entry['id']);
+
+            if (! $box) {
+                continue;
+            }
+
+            if (array_key_exists('note', $entry)) {
+                $box->note = $entry['note'];
+            }
+
+            if (isset($entry['frames']) && $box->placements->isEmpty()) {
+                $box->frames = (int) $entry['frames'];
+            }
+
+            $box->save();
+        }
+    }
+
     /**
      * @param  array{dimensions: string, height: float}|null  $size
-     * @return array{id: int, code: string, size: string, height: float, frames: int, orientation: string|null}
+     * @return array{id: int, code: string, size: string, height: float, frames: int, orientation: string|null, excluder: bool, note: string|null}
      */
-    private function box(Box $box, ?string $orientation, ?array $size): array
+    private function box(Box $box, ?array $size, ?BoxPlacement $placement = null): array
     {
         return [
             'id' => $box->id,
             'code' => $box->code,
             'size' => $size['dimensions'] ?? $box->frame_size,
             'height' => $size['height'] ?? 24.0,
-            'frames' => $box->frames,
-            'orientation' => $orientation,
+            'frames' => $placement->frames ?? $box->frames,
+            'orientation' => $placement?->orientation,
+            'excluder' => $placement->excluder_above ?? false,
+            'note' => $box->note,
         ];
     }
 }

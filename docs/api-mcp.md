@@ -44,3 +44,6 @@ Neznámé nebo nejednoznačné stanoviště vrátí `422` se seznamem dostupnýc
     "data": { "feed": "Invert", "amount": 2, "unit": "l" }
 }
 ```
+
+Nástavky (sklad, pořadí v úlu, počet rámků, mřížka, rámkové míry) zatím nemají API ani MCP, upravují se
+jen ve webové aplikaci. Zápis typu `boxes` přes API nebo MCP přidá jen záznam do deníku, uspořádání úlu nezmění.

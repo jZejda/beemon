@@ -126,6 +126,38 @@ class BoxTest extends TestCase
         $this->asOwner()->post(route('boxes.store'), ['frame_size' => 'c999999', 'count' => 1])->assertSessionHasErrors('frame_size');
     }
 
+    public function test_frames_excluder_and_note_are_saved_with_history(): void
+    {
+        [$a, $b, $c] = $this->boxes;
+        $spring = today()->subDays(60)->toDateString();
+        $save = fn (string $date, int $frames, bool $excluder, ?string $note) => $this->asOwner()->post(route('boxes.arrange'), [
+            'date' => $date,
+            'stacks' => [['hive_id' => $this->first->id, 'boxes' => [
+                ['id' => $a, 'frames' => $frames, 'excluder' => $excluder, 'note' => $note],
+                ['id' => $b],
+            ]]],
+            'storage' => [['id' => $c, 'frames' => 7, 'note' => 'ke slepení']],
+        ])->assertSessionHasNoErrors();
+
+        $save($spring, 5, false, 'oddělek');
+        $save(today()->toDateString(), 11, true, 'plodiště');
+
+        $rows = BoxPlacement::withoutGlobalScope(TenantScope::class)->where('box_id', $a)->orderBy('from_date')->get();
+        $this->assertSame([5, 11], $rows->pluck('frames')->all());
+        $this->assertSame([false, true], $rows->pluck('excluder_above')->all());
+
+        $boxes = Box::withoutGlobalScope(TenantScope::class)->get()->keyBy('id');
+        $this->assertSame([11, 'plodiště'], [$boxes[$a]->frames, $boxes[$a]->note]);
+        $this->assertSame([7, 'ke slepení'], [$boxes[$c]->frames, $boxes[$c]->note]);
+
+        $changes = Intervention::withoutGlobalScope(TenantScope::class)->whereDate('occurred_on', today())->firstOrFail()->data['changes'] ?? '';
+        $this->assertStringContainsString('rámků 5 → 11', $changes);
+        $this->assertStringContainsString('mřížka nad N-1 vložena', $changes);
+
+        $this->asOwner()->get(route('boxes.index', ['date' => today()->subDays(30)->toDateString()]))
+            ->assertInertia(fn ($page) => $page->where('stacks.0.boxes.0.frames', 5)->where('stacks.0.boxes.0.excluder', false));
+    }
+
     /** @param array<int, list<array{int, string|null}>> $stacks */
     private function arrange(string $date, array $stacks): TestResponse
     {

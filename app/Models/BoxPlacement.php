@@ -16,10 +16,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $hive_id
  * @property int $position
  * @property string|null $orientation
+ * @property int $frames
+ * @property bool $excluder_above mřížka leží na tomto nástavku
  * @property CarbonInterface $from_date
  * @property CarbonInterface|null $to_date
  */
-#[Fillable(['box_id', 'hive_id', 'position', 'orientation', 'from_date', 'to_date'])]
+#[Fillable(['box_id', 'hive_id', 'position', 'orientation', 'frames', 'excluder_above', 'from_date', 'to_date'])]
 class BoxPlacement extends Model
 {
     use BelongsToTenant;
@@ -28,7 +30,7 @@ class BoxPlacement extends Model
 
     protected function casts(): array
     {
-        return ['from_date' => 'date', 'to_date' => 'date', 'position' => 'integer'];
+        return ['from_date' => 'date', 'to_date' => 'date', 'position' => 'integer', 'frames' => 'integer', 'excluder_above' => 'boolean'];
     }
 
     /** @return BelongsTo<Box, $this> */

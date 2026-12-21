@@ -17,8 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $frame_size kód míry, viz App\Support\FrameCatalog
  * @property int $frames počet rámků, které se do nástavku vejdou
  * @property CarbonInterface|null $retired_on
+ * @property string|null $note
  */
-#[Fillable(['code', 'frame_size', 'frames', 'retired_on'])]
+#[Fillable(['code', 'frame_size', 'frames', 'note', 'retired_on'])]
 class Box extends Model
 {
     use BelongsToTenant;

@@ -1,10 +1,19 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import type { DragEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { arrange, destroy, index, store } from '@/routes/boxes';
@@ -18,6 +27,9 @@ type Box = {
     height: number;
     frames: number;
     orientation: 'warm' | 'cold' | null;
+    // Mřížka leží na tomto nástavku.
+    excluder: boolean;
+    note: string | null;
 };
 type Stack = {
     hive_id: number;
@@ -54,14 +66,31 @@ function place(
         return layout;
     }
 
+    const source = layout.stacks.find((s) => s.boxes.some((b) => b.id === id));
+    const from = source?.boxes.findIndex((b) => b.id === id) ?? -1;
+
+    // Puštění na stejné místo nic nemění.
+    if (
+        source?.hive_id === hiveId &&
+        (position === from || position === from + 1)
+    ) {
+        return layout;
+    }
+
+    // Mřížka zůstane na místě: přejde na nástavek pod vyjmutým.
+    const below = box.excluder && from > 0 ? source?.boxes[from - 1].id : null;
+    const moved = { ...box, excluder: false };
+
     const stacks = layout.stacks.map((stack) => {
-        const boxes = stack.boxes.filter((b) => b.id !== id);
+        const boxes = stack.boxes
+            .filter((b) => b.id !== id)
+            .map((b) => (b.id === below ? { ...b, excluder: true } : b));
 
         if (stack.hive_id === hiveId) {
             // Vyjmutím z téhož sloupce se cílová pozice posune.
-            const from = stack.boxes.findIndex((b) => b.id === id);
-            const at = from !== -1 && from < position ? position - 1 : position;
-            boxes.splice(at, 0, box);
+            const at =
+                stack === source && from < position ? position - 1 : position;
+            boxes.splice(at, 0, moved);
         }
 
         return { ...stack, boxes };
@@ -69,7 +98,7 @@ function place(
     const storage = layout.storage.filter((b) => b.id !== id);
 
     if (hiveId === null) {
-        storage.push({ ...box, orientation: null });
+        storage.push({ ...moved, orientation: null });
     }
 
     return { stacks, storage };
@@ -122,6 +151,7 @@ function Editor({
     const [dirty, setDirty] = useState(false);
     const [changeDate, setChangeDate] = useState(date);
     const [saving, setSaving] = useState(false);
+    const [editing, setEditing] = useState<Box | null>(null);
     // Zpětné datum jen zobrazuje; úpravy se zapisují ze současného stavu.
     const editable = canManage && isToday;
     const today = isToday ? date : undefined;
@@ -155,21 +185,15 @@ function Editor({
               }
             : {};
 
-    const turn = (id: number) => {
+    const change = (id: number, patch: (box: Box) => Partial<Box>) => {
+        const apply = (b: Box) => (b.id === id ? { ...b, ...patch(b) } : b);
+
         setLayout((current) => ({
-            ...current,
             stacks: current.stacks.map((s) => ({
                 ...s,
-                boxes: s.boxes.map((b) =>
-                    b.id === id
-                        ? {
-                              ...b,
-                              orientation:
-                                  b.orientation === 'warm' ? 'cold' : 'warm',
-                          }
-                        : b,
-                ),
+                boxes: s.boxes.map(apply),
             })),
+            storage: current.storage.map(apply),
         }));
         setDirty(true);
     };
@@ -184,7 +208,15 @@ function Editor({
                     boxes: s.boxes.map((b) => ({
                         id: b.id,
                         orientation: b.orientation,
+                        frames: b.frames,
+                        excluder: b.excluder,
+                        note: b.note,
                     })),
+                })),
+                storage: layout.storage.map((b) => ({
+                    id: b.id,
+                    frames: b.frames,
+                    note: b.note,
                 })),
             },
             {
@@ -228,39 +260,99 @@ function Editor({
                 editable && setSelected(selected === box.id ? null : box.id)
             }
             style={{ minHeight: `${box.height * 2.5 + 12}px` }}
-            className={`flex items-center justify-between gap-2 rounded-md border-2 bg-amber-100 px-2 text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100 ${
+            className={`flex items-center rounded-md border-2 bg-amber-100 px-2 text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100 ${
                 selected === box.id
                     ? 'border-primary ring-2 ring-primary'
                     : 'border-amber-700/40'
             } ${editable ? 'cursor-grab' : ''} ${dragging === box.id ? 'opacity-40' : ''}`}
         >
-            <span>
-                <span className="font-mono font-semibold">{box.code}</span>{' '}
-                <span className="text-xs">{box.size}</span>
-                <span className="block text-xs opacity-70">
-                    {box.frames} rámků
-                </span>
-            </span>
-            {inHive && (
+            <div className="w-full min-w-0 py-1">
+                <div className="flex items-center justify-between gap-1">
+                    <span className="truncate">
+                        <span className="font-mono font-semibold">
+                            {box.code}
+                        </span>{' '}
+                        <span className="text-xs">{box.size}</span>
+                    </span>
+                    {editable && (
+                        <button
+                            type="button"
+                            aria-label={`Upravit ${box.code}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setEditing(box);
+                            }}
+                            className="rounded p-1 hover:bg-amber-700/20"
+                        >
+                            <Pencil className="size-3.5" />
+                        </button>
+                    )}
+                </div>
+                <div className="flex items-center justify-between gap-1 text-xs">
+                    <span className="opacity-70">{box.frames} rámků</span>
+                    {inHive && (
+                        <button
+                            type="button"
+                            disabled={!editable}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                change(box.id, (b) => ({
+                                    orientation:
+                                        b.orientation === 'warm'
+                                            ? 'cold'
+                                            : 'warm',
+                                }));
+                            }}
+                            title="Teplá stavba: rámky rovnoběžně s česnem. Studená: kolmo na česno."
+                            className="rounded border border-current/30 px-1.5 py-0.5"
+                        >
+                            {box.orientation === 'warm'
+                                ? '═ teplá'
+                                : box.orientation === 'cold'
+                                  ? '║ studená'
+                                  : '? stavba'}
+                        </button>
+                    )}
+                </div>
+                {box.note && (
+                    <p className="text-xs break-words italic opacity-80">
+                        {box.note}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+
+    // Mřížka mezi nástavkem a tím nad ním.
+    const excluder = (box: Box, isTop: boolean) => {
+        if (box.excluder) {
+            return (
                 <button
                     type="button"
                     disabled={!editable}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        turn(box.id);
-                    }}
-                    title="Teplá stavba: rámky rovnoběžně s česnem. Studená: kolmo na česno."
-                    className="rounded border border-current/30 px-1.5 py-0.5 text-xs"
+                    onClick={() => change(box.id, () => ({ excluder: false }))}
+                    title="Mateří mřížka. Kliknutím ji odebereš."
+                    className="my-0.5 w-full border-y-4 border-dotted border-foreground/70 text-center text-xs font-semibold"
                 >
-                    {box.orientation === 'warm'
-                        ? '═ teplá'
-                        : box.orientation === 'cold'
-                          ? '║ studená'
-                          : '? stavba'}
+                    mřížka{editable && ' ✕'}
                 </button>
-            )}
-        </div>
-    );
+            );
+        }
+
+        if (!editable || isTop || moving !== null) {
+            return null;
+        }
+
+        return (
+            <button
+                type="button"
+                onClick={() => change(box.id, () => ({ excluder: true }))}
+                className="w-full text-center text-xs text-muted-foreground/60 hover:text-foreground"
+            >
+                + mřížka
+            </button>
+        );
+    };
 
     // Místo mezi nástavky: cíl přetažení i druhého ťuknutí.
     const slot = (hiveId: number, position: number) => {
@@ -282,7 +374,7 @@ function Editor({
                 }
                 className={`my-0.5 w-full rounded-md text-xs font-medium transition-colors ${
                     moving === null
-                        ? 'h-2'
+                        ? 'h-0.5'
                         : hovered
                           ? 'h-9 border-2 border-primary bg-primary text-primary-foreground'
                           : 'h-9 border-2 border-dashed border-primary/50 bg-primary/5 text-muted-foreground'
@@ -373,10 +465,14 @@ function Editor({
             )}
             <InputError message={errors.boxes ?? errors.date} />
 
-            <div className="flex gap-4 overflow-x-auto pb-2">
+            {/* Sloupce jsou stejně vysoké, takže všechny úly stojí na jedné zemi. */}
+            <div className="flex overflow-x-auto pb-2">
                 {layout.stacks.map((stack) => (
-                    <div key={stack.hive_id} className="w-48 shrink-0">
-                        <p className="mb-1 truncate text-center text-sm font-medium">
+                    <div
+                        key={stack.hive_id}
+                        className="flex w-52 shrink-0 flex-col"
+                    >
+                        <p className="mb-1 truncate px-2 text-center text-sm font-medium">
                             {stack.name}
                             {stack.code && (
                                 <span className="ml-1 font-mono text-xs text-muted-foreground">
@@ -390,7 +486,7 @@ function Editor({
                                 stack.hive_id,
                                 stack.boxes.length,
                             )}
-                            className={`flex min-h-64 flex-col justify-end rounded-md px-1 ${
+                            className={`mx-2 flex min-h-64 flex-1 flex-col justify-end rounded-md ${
                                 over?.startsWith(`${stack.hive_id}:`)
                                     ? 'bg-primary/10'
                                     : ''
@@ -400,13 +496,17 @@ function Editor({
                             {stack.boxes
                                 .map((box, level) => (
                                     <div key={box.id}>
+                                        {excluder(
+                                            box,
+                                            level === stack.boxes.length - 1,
+                                        )}
                                         {boxCard(box, true)}
                                         {slot(stack.hive_id, level)}
                                     </div>
                                 ))
                                 .reverse()}
                         </div>
-                        <div className="h-2 rounded bg-foreground/60" />
+                        <div className="h-2 bg-foreground/60" />
                     </div>
                 ))}
                 {layout.stacks.length === 0 && (
@@ -550,6 +650,65 @@ function Editor({
                     )}
                 </CardContent>
             </Card>
+
+            <Dialog
+                open={editing !== null}
+                onOpenChange={(open) => !open && setEditing(null)}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Nástavek {editing?.code}</DialogTitle>
+                        <DialogDescription>
+                            Změny potvrdíš tlačítkem „Uložit změny“.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form
+                        className="space-y-4"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+
+                            if (!editing) {
+                                return;
+                            }
+
+                            const { frames, note } = Object.fromEntries(
+                                new FormData(e.currentTarget),
+                            ) as Record<string, string>;
+                            change(editing.id, () => ({
+                                frames: Number(frames),
+                                note: note.trim() || null,
+                            }));
+                            setEditing(null);
+                        }}
+                    >
+                        <div className="grid gap-1">
+                            <Label htmlFor="edit-frames">Počet rámků</Label>
+                            <Input
+                                id="edit-frames"
+                                name="frames"
+                                type="number"
+                                min={1}
+                                max={20}
+                                required
+                                defaultValue={editing?.frames}
+                                className="w-24"
+                            />
+                        </div>
+                        <div className="grid gap-1">
+                            <Label htmlFor="edit-note">Popis</Label>
+                            <Input
+                                id="edit-note"
+                                name="note"
+                                maxLength={200}
+                                defaultValue={editing?.note ?? ''}
+                            />
+                        </div>
+                        <DialogFooter>
+                            <Button>Hotovo</Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
