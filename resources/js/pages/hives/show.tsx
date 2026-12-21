@@ -10,6 +10,8 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { DeviceMoveDialog } from '@/components/device-move-dialog';
+import type { MoveTarget } from '@/components/device-move-dialog';
 import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -51,6 +53,7 @@ type Props = {
     range: '24h' | '7d' | '30d';
     points: Point[];
     devices: DeviceRow[];
+    moveTargets: MoveTarget[];
     newKey: { device: string; key: string } | null;
 };
 
@@ -66,12 +69,14 @@ export default function HiveShow({
     range,
     points,
     devices,
+    moveTargets,
     newKey,
 }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const canDevices = auth.can.includes('devices.manage');
     const canManage = auth.can.includes('hives.manage');
     const [editing, setEditing] = useState(false);
+    const [moving, setMoving] = useState<DeviceRow | null>(null);
 
     const first = points[0];
     const last = points[points.length - 1];
@@ -367,6 +372,17 @@ export default function HiveShow({
                                                     >
                                                         Nový klíč
                                                     </Button>
+                                                    {moveTargets.length > 0 && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                setMoving(d)
+                                                            }
+                                                        >
+                                                            Přesunout
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
@@ -458,6 +474,12 @@ export default function HiveShow({
                     </div>
                 )}
             </div>
+
+            <DeviceMoveDialog
+                device={moving}
+                targets={moveTargets}
+                onClose={() => setMoving(null)}
+            />
 
             <HiveEditDialog
                 hive={

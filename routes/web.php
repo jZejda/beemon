@@ -61,6 +61,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('hives/{hive}/devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::patch('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
+        Route::post('devices/{device}/move', [DeviceController::class, 'move'])->name('devices.move');
         Route::post('devices/{device}/regenerate', [DeviceController::class, 'regenerate'])->name('devices.regenerate');
         Route::delete('devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 

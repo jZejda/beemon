@@ -30,13 +30,15 @@ class DetectWeightDrops
         $created = collect();
 
         foreach (Hive::with('location:id,name')->get() as $hive) {
-            $latest = $hive->readings()->latest('measured_at')->first(['measured_at', 'weight_g']);
+            $latest = $hive->readings()->latest('measured_at')->first(['device_id', 'measured_at', 'weight_g']);
 
             if (! $latest || $latest->measured_at->lt(now()->subMinutes(self::MAX_AGE_MINUTES))) {
                 continue;
             }
 
+            // Porovnává se jen tatáž váha: po přesunu nebo výměně by rozdíl mezi váhami vypadal jako úbytek.
             $readings = $hive->readings()
+                ->where('device_id', $latest->device_id)
                 ->where('measured_at', '>=', $latest->measured_at->subHours($window))
                 ->orderBy('measured_at')
                 ->get(['measured_at', 'weight_g']);

@@ -6,9 +6,11 @@ use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\Hive;
+use App\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class DeviceController extends Controller
 {
@@ -44,6 +46,23 @@ class DeviceController extends Controller
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'active' => ['sometimes', 'boolean'],
         ]));
+
+        return back();
+    }
+
+    /**
+     * Přesune váhu pod jiný úl. Klíč zůstává, takže na zařízení se nic nemění.
+     * Dosavadní měření zůstávají u původního úlu.
+     */
+    public function move(Request $request, Device $device): RedirectResponse
+    {
+        Gate::authorize(TenantPermission::DevicesManage->value);
+
+        $data = $request->validate([
+            'hive_id' => ['required', Rule::exists('hives', 'id')->where('tenant_id', app(TenantManager::class)->id())],
+        ]);
+
+        $device->update(['hive_id' => (int) $data['hive_id']]);
 
         return back();
     }

@@ -55,15 +55,17 @@ class IngestWeightController extends Controller
 
         $measuredAt = isset($data['measured_at']) ? now()->parse($data['measured_at'])->utc() : now();
 
-        $reading = WeightReading::updateOrCreate(
+        $reading = WeightReading::firstOrNew(
             ['device_id' => $device->id, 'measured_at' => $measuredAt->startOfSecond()],
-            [
-                'hive_id' => $device->hive_id,
-                'weight_g' => (int) round((float) $data['weight_g']),
-                'temperature_c' => $data['temperature_c'] ?? null,
-                'battery_v' => $data['battery_v'] ?? null,
-            ],
         );
+
+        // Úl se zapíše jen novému měření: opakované odeslání po přesunu váhy nesmí přepsat historii.
+        $reading->hive_id ??= $device->hive_id;
+        $reading->fill([
+            'weight_g' => (int) round((float) $data['weight_g']),
+            'temperature_c' => $data['temperature_c'] ?? null,
+            'battery_v' => $data['battery_v'] ?? null,
+        ])->save();
 
         $device->forceFill(['last_seen_at' => now(), 'silent_notified_at' => null])->save();
 
