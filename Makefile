@@ -7,7 +7,7 @@ PINT    = $(SAIL) bin pint
 APP_URL = http://localhost:8090
 
 .DEFAULT_GOAL = help
-.PHONY: help deploy deploy-tag deploy-rollback deploy-releases deploy-status deploy-logs deploy-config admin-create install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix phpstan front front-fix test check mail sync-roles check-devices check-weight-drops
+.PHONY: openapi help deploy deploy-tag deploy-rollback deploy-releases deploy-status deploy-logs deploy-config admin-create install up down restart bash logs url fresh migrate dev-stop art composer pnpm build dev types lint lint-fix phpstan front front-fix test check mail sync-roles check-devices check-weight-drops
 
 help: ## Vypíše seznam příkazů
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}{printf "\033[32m%-16s\033[0m %s\n", $$1, $$2}'
@@ -85,6 +85,9 @@ front: ## Lint a formát frontendu (oxlint/oxfmt přes vp check)
 
 front-fix: ## Opraví formát frontendu a markdownu
 	@$(SAIL) pnpm check:fix
+
+openapi: ## Vygeneruje docs/openapi.json z kódu
+	@$(ARTISAN) scramble:export
 
 test: ## Spustí testy
 	@$(ARTISAN) test --compact

@@ -46,3 +46,6 @@ yarn-error.log
 
 # Citlivá konfigurace pro Deployer (repo je veřejné)
 /.deploy
+
+# Tajné údaje pro Arduino sketch
+secrets.h

@@ -1,0 +1,238 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "Beemon API",
+        "version": "1.0.0",
+        "description": "API pro \u00falov\u00e9 v\u00e1hy: za\u0159\u00edzen\u00ed (Arduino, ESP32) sem pos\u00edl\u00e1 nam\u011b\u0159enou v\u00e1hu. Ka\u017ed\u00e9 za\u0159\u00edzen\u00ed m\u00e1 vlastn\u00ed kl\u00ed\u010d v hlavi\u010dce `X-Api-Key`, kter\u00fd vznikne v aplikaci na str\u00e1nce \u00falu. Pos\u00edlejte v\u017edy p\u0159es HTTPS."
+    },
+    "servers": [
+        {
+            "url": "https://beemon.jirizejda.cz/api",
+            "description": "Produkce"
+        }
+    ],
+    "security": [
+        {
+            "apiKey": []
+        }
+    ],
+    "paths": {
+        "/v1/ingest/weight": {
+            "post": {
+                "operationId": "ingest.weight",
+                "description": "V\u010dela\u0159stv\u00ed a \u00fal se ur\u010d\u00ed z API kl\u00ed\u010de za\u0159\u00edzen\u00ed. Opakovan\u00e9 odesl\u00e1n\u00ed stejn\u00e9ho m\u011b\u0159en\u00ed\n(se stejn\u00fdm `measured_at`) je bezpe\u010dn\u00e9, hodnoty se jen p\u0159ep\u00ed\u0161ou.",
+                "summary": "Odeslat m\u011b\u0159en\u00ed v\u00e1hy",
+                "tags": [
+                    "IngestWeight"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "weight_g": {
+                                        "type": "number",
+                                        "description": "V\u00e1ha v gramech.",
+                                        "examples": [
+                                            41250
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 500000
+                                    },
+                                    "measured_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time",
+                                        "description": "\u010cas m\u011b\u0159en\u00ed (ISO 8601), nejv\u00fd\u0161 5 minut v budoucnosti. Bez n\u011bj se pou\u017eije \u010das p\u0159\u00edjmu.",
+                                        "examples": [
+                                            "2026-12-19T10:00:00Z"
+                                        ]
+                                    },
+                                    "temperature_c": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Teplota ve \u00b0C.",
+                                        "examples": [
+                                            14.2
+                                        ],
+                                        "minimum": -60,
+                                        "maximum": 100
+                                    },
+                                    "battery_v": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Nap\u011bt\u00ed baterie ve voltech.",
+                                        "examples": [
+                                            3.8
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 30
+                                    }
+                                },
+                                "required": [
+                                    "weight_g"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "M\u011b\u0159en\u00ed se stejn\u00fdm `measured_at` u\u017e existovalo, hodnoty se p\u0159epsaly.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "id": 1,
+                                            "measured_at": "2026-12-19T10:00:00+00:00"
+                                        }
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "measured_at": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "measured_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Moc po\u017eadavk\u016f (limit 120 za minutu na kl\u00ed\u010d).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "message": "Too Many Attempts."
+                                        }
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "201": {
+                        "description": "M\u011b\u0159en\u00ed ulo\u017eeno.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "id": 1,
+                                            "measured_at": "2026-12-19T10:00:00+00:00"
+                                        }
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "measured_at": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "measured_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Chybn\u00fd, vypnut\u00fd nebo chyb\u011bj\u00edc\u00ed API kl\u00ed\u010d.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "message": "Neplatn\u00fd API kl\u00ed\u010d."
+                                        }
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "apiKey": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-Api-Key"
+            }
+        },
+        "responses": {
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -42,7 +42,7 @@ build a testy), `make fresh` (znovu naplní databázi), `make test`.
 ## Dokumentace
 
 - [Nasazení](docs/deployment.md): Deployer, Webglobe, cron, GitHub Actions
-- [API pro váhy z Arduina](docs/api-ingest.md)
+- [API pro váhy z Arduina](docs/api-ingest.md), [OpenAPI](docs/openapi.json), živě na `/docs/api`
 - [Interní API a MCP](docs/api-mcp.md)
 
 ## Licence
