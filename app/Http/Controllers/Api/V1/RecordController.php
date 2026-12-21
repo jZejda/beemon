@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Records\RecordHarvest;
+use App\Actions\Records\RecordIntervention;
 use App\Actions\Records\RecordTreatment;
 use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,8 @@ use App\Models\Harvest;
 use App\Models\Hive;
 use App\Models\Location;
 use App\Models\Treatment;
+use App\Support\Journal;
+use App\Support\NameResolver;
 use App\Support\ResolutionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +59,36 @@ class RecordController extends Controller
         }
 
         return response()->json(['data' => $harvest->load(['location:id,name', 'hive:id,name'])], 201);
+    }
+
+    public function journal(Request $request): JsonResponse
+    {
+        Gate::authorize(TenantPermission::JournalView->value);
+
+        try {
+            $entries = Journal::entries([
+                'hive' => $request->filled('hive') ? NameResolver::hive($request->string('hive')->value()) : null,
+                'location' => $request->filled('location') ? NameResolver::location($request->string('location')->value()) : null,
+                'year' => $request->integer('year') ?: null,
+            ], 200);
+        } catch (ResolutionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $entries]);
+    }
+
+    public function storeJournal(Request $request, RecordIntervention $action): JsonResponse
+    {
+        Gate::authorize(TenantPermission::JournalManage->value);
+
+        try {
+            $count = $action->handle($request->all(), $request->user());
+        } catch (ResolutionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => ['recorded' => $count]], 201);
     }
 
     public function treatments(Request $request): JsonResponse

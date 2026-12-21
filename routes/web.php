@@ -8,6 +8,7 @@ use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveCompareController;
 use App\Http\Controllers\Tenant\HiveController;
 use App\Http\Controllers\Tenant\HiveScanController;
+use App\Http\Controllers\Tenant\JournalController;
 use App\Http\Controllers\Tenant\LocationController;
 use App\Http\Controllers\Tenant\MemberController;
 use App\Http\Controllers\Tenant\SeasonController;
@@ -51,6 +52,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');
+
+        Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
+        Route::post('journal', [JournalController::class, 'store'])->name('journal.store');
+        Route::delete('journal/{intervention}', [JournalController::class, 'destroy'])->name('journal.destroy');
 
         Route::get('harvests', [HarvestController::class, 'index'])->name('harvests.index');
         Route::post('harvests', [HarvestController::class, 'store'])->name('harvests.store');

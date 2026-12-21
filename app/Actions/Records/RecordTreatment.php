@@ -21,6 +21,10 @@ class RecordTreatment
             'location' => ['nullable'],
             'hive' => ['nullable'],
             'product' => ['required', 'string', 'max:255'],
+            'batch' => ['nullable', 'string', 'max:100'],
+            'dose' => ['nullable', 'string', 'max:100'],
+            'supplier' => ['nullable', 'string', 'max:255'],
+            'withdrawal_days' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'treated_on' => ['nullable', 'date', 'before_or_equal:tomorrow'],
             'note' => ['nullable', 'string', 'max:2000'],
         ];
@@ -50,6 +54,10 @@ class RecordTreatment
             'created_by' => $user?->getAuthIdentifier(),
             'treated_on' => $data['treated_on'] ?? today(),
             'product' => $data['product'],
+            'batch' => $data['batch'] ?? null,
+            'dose' => $data['dose'] ?? null,
+            'supplier' => $data['supplier'] ?? null,
+            'withdrawal_days' => $data['withdrawal_days'] ?? null,
             'note' => $data['note'] ?? null,
         ]);
     }

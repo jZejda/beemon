@@ -12,6 +12,8 @@ enum TenantPermission: string
     case HivesView = 'hives.view';
     case HivesManage = 'hives.manage';
     case DevicesManage = 'devices.manage';
+    case JournalView = 'journal.view';
+    case JournalManage = 'journal.manage';
     case HarvestsView = 'harvests.view';
     case HarvestsManage = 'harvests.manage';
     case TreatmentsView = 'treatments.view';

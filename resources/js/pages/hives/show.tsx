@@ -16,6 +16,10 @@ import { EnvironmentCharts } from '@/components/environment-charts';
 import type { EnvironmentSeries } from '@/components/environment-charts';
 import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import InputError from '@/components/input-error';
+import { JournalForm } from '@/components/journal-form';
+import type { JournalFormData } from '@/components/journal-form';
+import { JournalList } from '@/components/journal-list';
+import type { JournalEntry } from '@/components/journal-list';
 import { NewKey } from '@/components/new-key';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +35,7 @@ import {
 } from '@/routes/devices';
 import { show as showGateway } from '@/routes/gateways';
 import { destroy as destroyHive, index, show, labels } from '@/routes/hives';
+import { index as journalIndex } from '@/routes/journal';
 import type { Auth } from '@/types';
 
 type Point = { t: string; weight_g: number; temperature_c: number | null };
@@ -61,6 +66,8 @@ type Props = {
     moveTargets: (MoveTarget & { location_id: number })[];
     environment: EnvironmentSeries[];
     newKey: { device: string; key: string } | null;
+    journal: JournalEntry[] | null;
+    journalForm: JournalFormData | null;
 };
 
 const ranges: { value: Props['range']; label: string }[] = [
@@ -78,11 +85,14 @@ export default function HiveShow({
     moveTargets,
     environment,
     newKey,
+    journal,
+    journalForm,
 }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const canDevices = auth.can.includes('devices.manage');
     const canManage = auth.can.includes('hives.manage');
     const [editing, setEditing] = useState(false);
+    const [recording, setRecording] = useState(false);
     const [moving, setMoving] = useState<DeviceRow | null>(null);
 
     const first = points[0];
@@ -138,6 +148,47 @@ export default function HiveShow({
                         )}
                     </div>
                 </div>
+
+                {journal && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <CardTitle>Deník</CardTitle>
+                            <div className="flex gap-2">
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link
+                                        href={journalIndex.url({
+                                            query: { hive: hive.id },
+                                        })}
+                                    >
+                                        Celá historie
+                                    </Link>
+                                </Button>
+                                {journalForm && (
+                                    <Button
+                                        size="sm"
+                                        onClick={() => setRecording(!recording)}
+                                    >
+                                        {recording ? 'Zavřít' : 'Zapsat zásah'}
+                                    </Button>
+                                )}
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {recording && journalForm && (
+                                <JournalForm
+                                    key={hive.id}
+                                    form={journalForm}
+                                    preselected={[hive.id]}
+                                    onSuccess={() => setRecording(false)}
+                                />
+                            )}
+                            <JournalList
+                                entries={journal}
+                                canDelete={journalForm !== null}
+                            />
+                        </CardContent>
+                    </Card>
+                )}
 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between">

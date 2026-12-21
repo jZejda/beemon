@@ -14,6 +14,10 @@ type Row = {
     id: number;
     treated_on: string;
     product: string;
+    dose: string | null;
+    batch: string | null;
+    supplier: string | null;
+    withdrawal_days: number | null;
     location: string | null;
     hive: string | null;
     note: string | null;
@@ -85,6 +89,52 @@ export default function Treatments({
                                                 message={errors.treated_on}
                                             />
                                         </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="dose">Dávka</Label>
+                                            <Input
+                                                id="dose"
+                                                name="dose"
+                                                type="text"
+                                            />
+                                            <InputError message={errors.dose} />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="batch">Šarže</Label>
+                                            <Input
+                                                id="batch"
+                                                name="batch"
+                                                type="text"
+                                            />
+                                            <InputError
+                                                message={errors.batch}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="supplier">
+                                                Dodavatel
+                                            </Label>
+                                            <Input
+                                                id="supplier"
+                                                name="supplier"
+                                                type="text"
+                                            />
+                                            <InputError
+                                                message={errors.supplier}
+                                            />
+                                        </div>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="withdrawal_days">
+                                                Ochranná lhůta (dny)
+                                            </Label>
+                                            <Input
+                                                id="withdrawal_days"
+                                                name="withdrawal_days"
+                                                type="number"
+                                            />
+                                            <InputError
+                                                message={errors.withdrawal_days}
+                                            />
+                                        </div>
                                         <div className="grid gap-2 md:col-span-2">
                                             <Label htmlFor="note">
                                                 Poznámka
@@ -131,7 +181,18 @@ export default function Treatments({
                                             ? ` / ${t.hive}`
                                             : ' (celé stanoviště)'}
                                     </td>
-                                    <td className="p-3">{t.note ?? ''}</td>
+                                    <td className="p-3">
+                                        {[
+                                            t.dose && `dávka ${t.dose}`,
+                                            t.batch && `šarže ${t.batch}`,
+                                            t.supplier,
+                                            t.withdrawal_days != null &&
+                                                `lhůta ${t.withdrawal_days} dní`,
+                                            t.note,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                    </td>
                                     <td className="p-3 text-right">
                                         {canManage && (
                                             <Button

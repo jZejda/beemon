@@ -7,6 +7,7 @@ import {
     FolderGit2,
     Hexagon,
     LayoutGrid,
+    NotebookPen,
     MapPin,
     Radio,
     Users,
@@ -31,6 +32,7 @@ import { index as harvestsIndex } from '@/routes/harvests';
 import { index as hivesIndex } from '@/routes/hives';
 import { index as seasonIndex } from '@/routes/season';
 import { index as treatmentsIndex } from '@/routes/treatments';
+import { index as journalIndex } from '@/routes/journal';
 import { index as locationsIndex } from '@/routes/locations';
 import { index as membersIndex } from '@/routes/members';
 import { select as tenantSelect } from '@/routes/tenants';
@@ -59,6 +61,14 @@ export function AppSidebar() {
             href: dashboard(),
             icon: LayoutGrid,
         });
+
+        if (auth.can.includes('journal.view')) {
+            mainNavItems.push({
+                title: 'Deník',
+                href: journalIndex(),
+                icon: NotebookPen,
+            });
+        }
 
         if (auth.can.includes('hives.view')) {
             mainNavItems.push({

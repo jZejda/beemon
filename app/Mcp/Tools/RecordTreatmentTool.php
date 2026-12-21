@@ -49,6 +49,10 @@ class RecordTreatmentTool extends Tool
             'location' => $schema->string()->description('Název nebo ID stanoviště (když se ošetřilo celé stanoviště)'),
             'hive' => $schema->string()->description('Název nebo ID úlu (když se ošetřil jeden úl)'),
             'treated_on' => $schema->string()->description('Datum YYYY-MM-DD, výchozí dnes'),
+            'dose' => $schema->string()->description('Dávka'),
+            'batch' => $schema->string()->description('Šarže přípravku'),
+            'supplier' => $schema->string()->description('Dodavatel'),
+            'withdrawal_days' => $schema->integer()->description('Ochranná lhůta ve dnech'),
             'note' => $schema->string()->description('Poznámka'),
         ];
     }

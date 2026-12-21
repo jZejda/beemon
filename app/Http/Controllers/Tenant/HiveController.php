@@ -8,6 +8,8 @@ use App\Models\Hive;
 use App\Models\Location;
 use App\Support\EnvironmentSeries;
 use App\Support\HiveOverview;
+use App\Support\Journal;
+use App\Support\JournalForm;
 use App\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -86,6 +88,8 @@ class HiveController extends Controller
             'moveTargets' => Hive::with('location:id,name')->whereKeyNot($hive->id)->orderBy('name')->get()
                 ->map(fn (Hive $h) => ['id' => $h->id, 'name' => $h->name, 'code' => $h->code, 'location' => $h->location?->name, 'location_id' => $h->location_id]),
             'newKey' => session('new_key'),
+            'journal' => Gate::allows(TenantPermission::JournalView->value) ? Journal::entries(['hive' => $hive], 15) : null,
+            'journalForm' => Gate::allows(TenantPermission::JournalManage->value) ? JournalForm::data() : null,
         ]);
     }
 

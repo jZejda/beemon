@@ -29,3 +29,18 @@ Stejné operace pod `/api/v1` (hlavička `Authorization: Bearer <token>`, `Accep
 | GET / POST | `/treatments`          | POST: `product` a `location` nebo `hive`, volitelně `treated_on`, `note`                            |
 
 Neznámé nebo nejednoznačné stanoviště vrátí `422` se seznamem dostupných názvů.
+
+## Deník zásahů
+
+- MCP: `list_journal`, `record_intervention`. REST: `GET` a `POST /api/v1/journal`.
+- Typy: `inspection`, `feeding`, `treatment`, `monitoring`, `queen`, `boxes`, `frames`, `split`, `merge`,
+  `move`, `other`. Cíl je `hives` (pole názvů, označení nebo ID), nebo `location` pro všechny jeho úly.
+
+```json
+{
+    "type": "feeding",
+    "location": "Zahrada",
+    "occurred_on": "2026-09-01",
+    "data": { "feed": "Invert", "amount": 2, "unit": "l" }
+}
+```

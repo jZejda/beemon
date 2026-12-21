@@ -28,6 +28,10 @@ class TreatmentController extends Controller
                 'id' => $t->id,
                 'treated_on' => $t->treated_on->toDateString(),
                 'product' => $t->product,
+                'batch' => $t->batch,
+                'dose' => $t->dose,
+                'supplier' => $t->supplier,
+                'withdrawal_days' => $t->withdrawal_days,
                 'location' => $t->location?->name,
                 'hive' => $t->hive?->name,
                 'note' => $t->note,
@@ -41,7 +45,7 @@ class TreatmentController extends Controller
         Gate::authorize(TenantPermission::TreatmentsManage->value);
 
         try {
-            $action->handle($request->only(['location', 'hive', 'product', 'treated_on', 'note']), $request->user());
+            $action->handle($request->only(['location', 'hive', 'product', 'batch', 'dose', 'supplier', 'withdrawal_days', 'treated_on', 'note']), $request->user());
         } catch (ResolutionException $e) {
             return back()->withErrors(['location' => $e->getMessage()]);
         }

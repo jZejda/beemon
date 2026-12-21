@@ -18,9 +18,13 @@ use Illuminate\Support\Carbon;
  * @property int|null $created_by
  * @property Carbon $treated_on
  * @property string $product
+ * @property string|null $batch
+ * @property string|null $dose
+ * @property string|null $supplier
+ * @property int|null $withdrawal_days
  * @property string|null $note
  */
-#[Fillable(['location_id', 'hive_id', 'created_by', 'treated_on', 'product', 'note'])]
+#[Fillable(['location_id', 'hive_id', 'created_by', 'treated_on', 'product', 'batch', 'dose', 'supplier', 'withdrawal_days', 'note'])]
 class Treatment extends Model
 {
     use BelongsToTenant;

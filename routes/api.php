@@ -22,6 +22,8 @@ Route::prefix('v1')->middleware('throttle:ingest')->group(function () {
 Route::prefix('v1')->middleware(['auth:sanctum', 'token.tenant', 'throttle:60,1'])->group(function () {
     Route::get('locations', [RecordController::class, 'locations']);
     Route::get('hives', [RecordController::class, 'hives']);
+    Route::get('journal', [RecordController::class, 'journal']);
+    Route::post('journal', [RecordController::class, 'storeJournal']);
     Route::get('harvests', [RecordController::class, 'harvests']);
     Route::post('harvests', [RecordController::class, 'storeHarvest']);
     Route::get('treatments', [RecordController::class, 'treatments']);
