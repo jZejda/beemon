@@ -5,6 +5,11 @@
 
     RewriteEngine On
 
+    # Redirect HTTP to HTTPS (TLS ends at the hosting proxy, which sets X-Forwarded-Proto)
+    RewriteCond %{HTTP:X-Forwarded-Proto} =http
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=308,NE]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
