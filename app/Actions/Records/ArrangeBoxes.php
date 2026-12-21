@@ -7,6 +7,7 @@ use App\Models\Box;
 use App\Models\BoxPlacement;
 use App\Models\Hive;
 use App\Models\Intervention;
+use App\Support\FrameCatalog;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -96,8 +97,10 @@ class ArrangeBoxes
      */
     private function checkFootprint(array $stacks, Collection $boxes): void
     {
+        $sizes = FrameCatalog::all();
+
         foreach ($stacks as $stack) {
-            $footprints = collect($stack['boxes'])->map(fn (array $b) => $boxes->get($b['id'])?->frame_size->footprint())->unique();
+            $footprints = collect($stack['boxes'])->map(fn (array $b) => $sizes->get($boxes->get($b['id'])->frame_size ?? '')['footprint'] ?? null)->unique();
 
             if ($footprints->count() > 1) {
                 $this->fail('Na sebe jdou dát jen nástavky stejného půdorysu.');
@@ -129,7 +132,10 @@ class ArrangeBoxes
      */
     private function log(Collection $hiveIds, array $before, array $after, Collection $boxes, string $date, ?Authenticatable $user): int
     {
-        $name = fn (int $id) => ($box = $boxes->get($id)) ? "{$box->code} ({$box->frame_size->label()})" : "#{$id}";
+        $sizes = FrameCatalog::all();
+        $name = fn (int $id) => ($box = $boxes->get($id))
+            ? $box->code.' ('.($sizes->get($box->frame_size)['dimensions'] ?? $box->frame_size).')'
+            : "#{$id}";
         $orientation = fn (?string $o) => match ($o) {
             'warm' => 'teplá stavba',
             'cold' => 'studená stavba',

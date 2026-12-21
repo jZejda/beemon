@@ -1,5 +1,6 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import type { DragEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { arrange, destroy, index, store } from '@/routes/boxes';
+import { index as frameSizes } from '@/routes/frame-sizes';
 import type { Auth } from '@/types';
 
 type Box = {
@@ -30,7 +32,7 @@ type Props = {
     isToday: boolean;
     stacks: Stack[];
     storage: Box[];
-    sizes: { value: string; label: string }[];
+    sizes: { code: string; label: string; favorite: boolean }[];
 };
 
 type Layout = { stacks: Stack[]; storage: Box[] };
@@ -107,6 +109,16 @@ function Editor({
     const canManage = auth.can.includes('hives.manage');
     const [layout, setLayout] = useState<Layout>({ stacks, storage });
     const [selected, setSelected] = useState<number | null>(null);
+    // Tažený nástavek a místo pod kurzorem ("úl:pozice", nebo "storage").
+    const [dragging, setDragging] = useState<number | null>(null);
+    const [over, setOver] = useState<string | null>(null);
+    const moving = dragging ?? selected;
+    // Do skladu má smysl přesouvat jen to, co v něm ještě neleží.
+    const stored = layout.storage.some((b) => b.id === moving);
+    const movingCode = [
+        ...layout.storage,
+        ...layout.stacks.flatMap((s) => s.boxes),
+    ].find((b) => b.id === moving)?.code;
     const [dirty, setDirty] = useState(false);
     const [changeDate, setChangeDate] = useState(date);
     const [saving, setSaving] = useState(false);
@@ -117,8 +129,31 @@ function Editor({
     const move = (id: number, hiveId: number | null, position: number) => {
         setLayout((current) => place(current, id, hiveId, position));
         setSelected(null);
+        setDragging(null);
+        setOver(null);
         setDirty(true);
     };
+
+    // Cíl přetažení: celý sloupec (navrch), mezera mezi nástavky, nebo sklad.
+    const dropTarget = (key: string, hiveId: number | null, position: number) =>
+        editable
+            ? {
+                  onDragOver: (e: DragEvent) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setOver(key);
+                  },
+                  onDrop: (e: DragEvent) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      move(
+                          Number(e.dataTransfer.getData('text/plain')),
+                          hiveId,
+                          position,
+                      );
+                  },
+              }
+            : {};
 
     const turn = (id: number) => {
         setLayout((current) => ({
@@ -179,9 +214,16 @@ function Editor({
         <div
             key={box.id}
             draggable={editable}
-            onDragStart={(e) =>
-                e.dataTransfer.setData('text/plain', String(box.id))
-            }
+            onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', String(box.id));
+                e.dataTransfer.effectAllowed = 'move';
+                // Až po zahájení tažení: rozbalení cílů hned by ho v prohlížeči zrušilo.
+                setTimeout(() => setDragging(box.id), 0);
+            }}
+            onDragEnd={() => {
+                setDragging(null);
+                setOver(null);
+            }}
             onClick={() =>
                 editable && setSelected(selected === box.id ? null : box.id)
             }
@@ -190,7 +232,7 @@ function Editor({
                 selected === box.id
                     ? 'border-primary ring-2 ring-primary'
                     : 'border-amber-700/40'
-            } ${editable ? 'cursor-grab' : ''}`}
+            } ${editable ? 'cursor-grab' : ''} ${dragging === box.id ? 'opacity-40' : ''}`}
         >
             <span>
                 <span className="font-mono font-semibold">{box.code}</span>{' '}
@@ -221,34 +263,33 @@ function Editor({
     );
 
     // Místo mezi nástavky: cíl přetažení i druhého ťuknutí.
-    const slot = (hiveId: number | null, position: number) => {
+    const slot = (hiveId: number, position: number) => {
         if (!editable) {
             return null;
         }
 
+        const key = `${hiveId}:${position}`;
+        const hovered = over === key;
+
+        // Výška se při najetí nemění, jinak by cíl pod kurzorem uskakoval.
         return (
             <button
                 type="button"
                 aria-label="Vložit sem"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                    e.preventDefault();
-                    move(
-                        Number(e.dataTransfer.getData('text/plain')),
-                        hiveId,
-                        position,
-                    );
-                }}
+                {...dropTarget(key, hiveId, position)}
                 onClick={() =>
                     selected !== null && move(selected, hiveId, position)
                 }
-                className={`w-full rounded transition-all ${
-                    selected !== null
-                        ? 'h-7 border border-dashed border-primary text-xs'
-                        : 'h-3'
+                className={`my-0.5 w-full rounded-md text-xs font-medium transition-colors ${
+                    moving === null
+                        ? 'h-2'
+                        : hovered
+                          ? 'h-9 border-2 border-primary bg-primary text-primary-foreground'
+                          : 'h-9 border-2 border-dashed border-primary/50 bg-primary/5 text-muted-foreground'
                 }`}
             >
-                {selected !== null && 'sem'}
+                {moving !== null &&
+                    (hovered ? `▼ pustit ${movingCode} sem` : 'sem')}
             </button>
         );
     };
@@ -298,6 +339,9 @@ function Editor({
                         Zpět na dnešek
                     </Button>
                 )}
+                <Button variant="outline" className="ml-auto" asChild>
+                    <Link href={frameSizes()}>Rámkové míry</Link>
+                </Button>
             </div>
 
             {editable && dirty && (
@@ -340,7 +384,18 @@ function Editor({
                                 </span>
                             )}
                         </p>
-                        <div className="flex min-h-64 flex-col justify-end">
+                        <div
+                            {...dropTarget(
+                                `${stack.hive_id}:${stack.boxes.length}`,
+                                stack.hive_id,
+                                stack.boxes.length,
+                            )}
+                            className={`flex min-h-64 flex-col justify-end rounded-md px-1 ${
+                                over?.startsWith(`${stack.hive_id}:`)
+                                    ? 'bg-primary/10'
+                                    : ''
+                            }`}
+                        >
                             {slot(stack.hive_id, stack.boxes.length)}
                             {stack.boxes
                                 .map((box, level) => (
@@ -361,7 +416,16 @@ function Editor({
                 )}
             </div>
 
-            <Card>
+            <Card
+                {...dropTarget('storage', null, 0)}
+                className={
+                    over === 'storage'
+                        ? 'border-2 border-primary bg-primary/10'
+                        : moving !== null && !stored
+                          ? 'border-2 border-dashed border-primary/50'
+                          : ''
+                }
+            >
                 <CardHeader>
                     <CardTitle>Sklad</CardTitle>
                 </CardHeader>
@@ -398,7 +462,14 @@ function Editor({
                             </p>
                         )}
                     </div>
-                    {slot(null, 0)}
+                    {editable && selected !== null && !stored && (
+                        <Button
+                            variant="outline"
+                            onClick={() => move(selected, null, 0)}
+                        >
+                            Přesunout {movingCode} do skladu
+                        </Button>
+                    )}
 
                     {editable && !dirty && (
                         <Form
@@ -417,14 +488,31 @@ function Editor({
                                             name="frame_size"
                                             className={selectClass}
                                         >
-                                            {sizes.map((s) => (
-                                                <option
-                                                    key={s.value}
-                                                    value={s.value}
-                                                >
-                                                    {s.label}
-                                                </option>
-                                            ))}
+                                            {[true, false].map((fav) => {
+                                                const group = sizes.filter(
+                                                    (s) => s.favorite === fav,
+                                                );
+
+                                                return group.length ? (
+                                                    <optgroup
+                                                        key={String(fav)}
+                                                        label={
+                                                            fav
+                                                                ? 'Oblíbené'
+                                                                : 'Ostatní'
+                                                        }
+                                                    >
+                                                        {group.map((s) => (
+                                                            <option
+                                                                key={s.code}
+                                                                value={s.code}
+                                                            >
+                                                                {s.label}
+                                                            </option>
+                                                        ))}
+                                                    </optgroup>
+                                                ) : null;
+                                            })}
                                         </select>
                                     </div>
                                     <div className="grid gap-1">

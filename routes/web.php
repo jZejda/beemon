@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Tenant\BoxController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\DeviceController;
+use App\Http\Controllers\Tenant\FrameSizeController;
 use App\Http\Controllers\Tenant\GatewayController;
 use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveCompareController;
@@ -53,6 +54,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');
+
+        Route::get('frame-sizes', [FrameSizeController::class, 'index'])->name('frame-sizes.index');
+        Route::post('frame-sizes', [FrameSizeController::class, 'store'])->name('frame-sizes.store');
+        Route::post('frame-sizes/favorite', [FrameSizeController::class, 'favorite'])->name('frame-sizes.favorite');
+        Route::delete('frame-sizes/{frameSize}', [FrameSizeController::class, 'destroy'])->name('frame-sizes.destroy');
 
         Route::get('boxes', [BoxController::class, 'index'])->name('boxes.index');
         Route::post('boxes', [BoxController::class, 'store'])->name('boxes.store');

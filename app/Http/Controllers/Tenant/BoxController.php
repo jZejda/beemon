@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Actions\Records\ArrangeBoxes;
-use App\Enums\FrameSize;
 use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
 use App\Models\Box;
 use App\Models\BoxPlacement;
 use App\Models\Hive;
 use App\Models\Location;
+use App\Support\FrameCatalog;
 use App\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +33,8 @@ class BoxController extends Controller
         $hives = Hive::orderBy('name')->get()->filter(fn (Hive $h) => $h->locationOn($date) === $locationId);
         $placements = BoxPlacement::with('box')->on($date)->orderBy('position')->get();
 
+        $sizes = FrameCatalog::all();
+
         return Inertia::render('boxes/index', [
             'locations' => $locations,
             'locationId' => $locationId,
@@ -43,11 +45,11 @@ class BoxController extends Controller
                 'name' => $h->name,
                 'code' => $h->code,
                 'boxes' => $placements->where('hive_id', $h->id)
-                    ->map(fn (BoxPlacement $p) => $this->box($p->box, $p->orientation))->values(),
+                    ->map(fn (BoxPlacement $p) => $this->box($p->box, $p->orientation, $sizes->get($p->box->frame_size)))->values(),
             ])->values(),
             'storage' => Box::whereNull('retired_on')->whereNotIn('id', $placements->pluck('box_id'))->orderBy('code')->get()
-                ->map(fn (Box $b) => $this->box($b, null)),
-            'sizes' => array_map(fn (FrameSize $s) => ['value' => $s->value, 'label' => $s->label()], FrameSize::cases()),
+                ->map(fn (Box $b) => $this->box($b, null, $sizes->get($b->frame_size))),
+            'sizes' => $sizes->values(),
         ]);
     }
 
@@ -57,7 +59,7 @@ class BoxController extends Controller
         Gate::authorize(TenantPermission::HivesManage->value);
 
         $data = $request->validate([
-            'frame_size' => ['required', Rule::enum(FrameSize::class)],
+            'frame_size' => ['required', Rule::in(FrameCatalog::all()->keys()->all())],
             'count' => ['required', 'integer', 'min:1', 'max:50'],
             'frames' => ['nullable', 'integer', 'min:1', 'max:20'],
         ]);
@@ -119,14 +121,17 @@ class BoxController extends Controller
         return back();
     }
 
-    /** @return array{id: int, code: string, size: string, height: int, frames: int, orientation: string|null} */
-    private function box(Box $box, ?string $orientation): array
+    /**
+     * @param  array{dimensions: string, height: float}|null  $size
+     * @return array{id: int, code: string, size: string, height: float, frames: int, orientation: string|null}
+     */
+    private function box(Box $box, ?string $orientation, ?array $size): array
     {
         return [
             'id' => $box->id,
             'code' => $box->code,
-            'size' => $box->frame_size->label(),
-            'height' => $box->frame_size->height(),
+            'size' => $size['dimensions'] ?? $box->frame_size,
+            'height' => $size['height'] ?? 24.0,
             'frames' => $box->frames,
             'orientation' => $orientation,
         ];

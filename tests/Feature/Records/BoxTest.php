@@ -5,6 +5,7 @@ namespace Tests\Feature\Records;
 use App\Actions\Tenants\CreateTenant;
 use App\Models\Box;
 use App\Models\BoxPlacement;
+use App\Models\CustomFrameSize;
 use App\Models\Hive;
 use App\Models\Intervention;
 use App\Models\Location;
@@ -105,6 +106,24 @@ class BoxTest extends TestCase
         $this->post(route('boxes.arrange'), ['date' => today()->toDateString(), 'stacks' => [['hive_id' => $this->first->id, 'boxes' => [['id' => $this->boxes[0]]]]]])
             ->assertSessionHasErrors(['stacks.0.hive_id', 'stacks.0.boxes.0.id']);
         $this->delete(route('boxes.destroy', $this->boxes[0]))->assertNotFound();
+    }
+
+    public function test_custom_and_favorite_sizes_come_first_and_footprint_is_checked(): void
+    {
+        $this->asOwner()->post(route('frame-sizes.store'), ['name' => 'Tátova', 'width' => 42, 'height' => 20])->assertSessionHasNoErrors();
+        $this->asOwner()->post(route('frame-sizes.favorite'), ['code' => '37x30', 'favorite' => true])->assertSessionHasNoErrors();
+        $custom = CustomFrameSize::withoutGlobalScope(TenantScope::class)->whereNull('preset')->firstOrFail();
+
+        $this->asOwner()->get(route('frame-sizes.index'))->assertOk()->assertInertia(fn ($page) => $page
+            ->where('sizes.0.code', '37x30')->where('sizes.0.label', '37×30 Čechoslovák')
+            ->where('sizes.1.label', '42×20 Tátova')->where('sizes.2.favorite', false));
+
+        $this->asOwner()->post(route('boxes.store'), ['frame_size' => "c{$custom->id}", 'count' => 1])->assertSessionHasNoErrors();
+        $own = Box::withoutGlobalScope(TenantScope::class)->latest('id')->firstOrFail()->id;
+
+        $this->arrange(today()->toDateString(), [$this->first->id => [[$this->boxes[0], null], [$own, null]]])->assertSessionHasErrors('boxes');
+        $this->asOwner()->delete(route('frame-sizes.destroy', $custom->id))->assertSessionHasErrors('frame_size');
+        $this->asOwner()->post(route('boxes.store'), ['frame_size' => 'c999999', 'count' => 1])->assertSessionHasErrors('frame_size');
     }
 
     /** @param array<int, list<array{int, string|null}>> $stacks */
