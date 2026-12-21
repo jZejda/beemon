@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
+    Boxes,
     CalendarDays,
     ClipboardList,
     Droplet,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { index as boxesIndex } from '@/routes/boxes';
 import { index as gatewaysIndex } from '@/routes/gateways';
 import { index as harvestsIndex } from '@/routes/harvests';
 import { index as hivesIndex } from '@/routes/hives';
@@ -75,6 +77,14 @@ export function AppSidebar() {
                 title: 'Úly',
                 href: hivesIndex(),
                 icon: Hexagon,
+            });
+        }
+
+        if (auth.can.includes('hives.view')) {
+            mainNavItems.push({
+                title: 'Nástavky',
+                href: boxesIndex(),
+                icon: Boxes,
             });
         }
 

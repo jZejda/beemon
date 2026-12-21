@@ -9,13 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { compare, index, labels, store } from '@/routes/hives';
 import type { Auth } from '@/types';
 
@@ -95,29 +88,23 @@ export default function Hives({ hives, locations }: Props) {
                                                 />
                                             </div>
                                             <div className="grid gap-2">
-                                                <Label>Stanoviště</Label>
-                                                <Select
+                                                <Label htmlFor="location_id">
+                                                    Stanoviště
+                                                </Label>
+                                                <select
+                                                    id="location_id"
                                                     name="location_id"
-                                                    defaultValue={String(
-                                                        locations[0].id,
-                                                    )}
+                                                    className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                                                 >
-                                                    <SelectTrigger>
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {locations.map((l) => (
-                                                            <SelectItem
-                                                                key={l.id}
-                                                                value={String(
-                                                                    l.id,
-                                                                )}
-                                                            >
-                                                                {l.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                    {locations.map((l) => (
+                                                        <option
+                                                            key={l.id}
+                                                            value={l.id}
+                                                        >
+                                                            {l.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
                                                 <InputError
                                                     message={errors.location_id}
                                                 />

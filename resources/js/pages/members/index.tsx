@@ -73,25 +73,22 @@ export default function Members({
                                             <Input id="name" name="name" />
                                         </div>
                                         <div className="grid gap-2">
-                                            <Label>Role</Label>
-                                            <Select
+                                            <Label htmlFor="role">Role</Label>
+                                            <select
+                                                id="role"
                                                 name="role"
                                                 defaultValue="beekeeper"
+                                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                                             >
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {roles.map((r) => (
-                                                        <SelectItem
-                                                            key={r.value}
-                                                            value={r.value}
-                                                        >
-                                                            {r.label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+                                                {roles.map((r) => (
+                                                    <option
+                                                        key={r.value}
+                                                        value={r.value}
+                                                    >
+                                                        {r.label}
+                                                    </option>
+                                                ))}
+                                            </select>
                                             <InputError message={errors.role} />
                                         </div>
                                         <Button disabled={processing}>

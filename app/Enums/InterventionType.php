@@ -122,6 +122,11 @@ enum InterventionType: string
      */
     public function summary(array $data): string
     {
+        // Záznam vytvořený z uspořádání nástavků už má hotový popis.
+        if ($this === self::Boxes && is_string($data['changes'] ?? null)) {
+            return $data['changes'];
+        }
+
         $parts = [];
 
         foreach ($this->fields() as $field) {

@@ -18,7 +18,8 @@ class JournalForm
 
         return [
             'types' => collect(InterventionType::cases())
-                ->filter(fn (InterventionType $t) => $t !== InterventionType::Treatment || $canTreat)
+                // Nástavky se zapisují ze své obrazovky, kde vzniká i jejich historie.
+                ->filter(fn (InterventionType $t) => $t !== InterventionType::Boxes && ($t !== InterventionType::Treatment || $canTreat))
                 ->map(fn (InterventionType $t) => [
                     'value' => $t->value,
                     'label' => $t->label(),

@@ -1,0 +1,471 @@
+import { Form, Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { arrange, destroy, index, store } from '@/routes/boxes';
+import type { Auth } from '@/types';
+
+type Box = {
+    id: number;
+    code: string;
+    size: string;
+    height: number;
+    frames: number;
+    orientation: 'warm' | 'cold' | null;
+};
+type Stack = {
+    hive_id: number;
+    name: string;
+    code: string | null;
+    boxes: Box[];
+};
+type Props = {
+    locations: { id: number; name: string }[];
+    locationId: number | null;
+    date: string;
+    isToday: boolean;
+    stacks: Stack[];
+    storage: Box[];
+    sizes: { value: string; label: string }[];
+};
+
+type Layout = { stacks: Stack[]; storage: Box[] };
+
+const selectClass =
+    'h-9 rounded-md border border-input bg-background px-3 text-sm';
+
+/** Vyjme nástavek odkudkoli a vloží do cíle. Pozice se počítá odspodu, sklad je hive_id null. */
+function place(
+    layout: Layout,
+    id: number,
+    hiveId: number | null,
+    position: number,
+): Layout {
+    const all = [...layout.storage, ...layout.stacks.flatMap((s) => s.boxes)];
+    const box = all.find((b) => b.id === id);
+
+    if (!box) {
+        return layout;
+    }
+
+    const stacks = layout.stacks.map((stack) => {
+        const boxes = stack.boxes.filter((b) => b.id !== id);
+
+        if (stack.hive_id === hiveId) {
+            // Vyjmutím z téhož sloupce se cílová pozice posune.
+            const from = stack.boxes.findIndex((b) => b.id === id);
+            const at = from !== -1 && from < position ? position - 1 : position;
+            boxes.splice(at, 0, box);
+        }
+
+        return { ...stack, boxes };
+    });
+    const storage = layout.storage.filter((b) => b.id !== id);
+
+    if (hiveId === null) {
+        storage.push({ ...box, orientation: null });
+    }
+
+    return { stacks, storage };
+}
+
+export default function Boxes(props: Props) {
+    return (
+        <>
+            <Head title="Nástavky" />
+            {/* Po uložení nebo přepnutí se rozpracované uspořádání zahodí a načte ze serveru. */}
+            <Editor
+                key={JSON.stringify([
+                    props.locationId,
+                    props.date,
+                    props.stacks,
+                    props.storage,
+                ])}
+                {...props}
+            />
+        </>
+    );
+}
+
+function Editor({
+    locations,
+    locationId,
+    date,
+    isToday,
+    stacks,
+    storage,
+    sizes,
+}: Props) {
+    const { auth, errors } = usePage<{
+        auth: Auth;
+        errors: Record<string, string>;
+    }>().props;
+    const canManage = auth.can.includes('hives.manage');
+    const [layout, setLayout] = useState<Layout>({ stacks, storage });
+    const [selected, setSelected] = useState<number | null>(null);
+    const [dirty, setDirty] = useState(false);
+    const [changeDate, setChangeDate] = useState(date);
+    const [saving, setSaving] = useState(false);
+    // Zpětné datum jen zobrazuje; úpravy se zapisují ze současného stavu.
+    const editable = canManage && isToday;
+    const today = isToday ? date : undefined;
+
+    const move = (id: number, hiveId: number | null, position: number) => {
+        setLayout((current) => place(current, id, hiveId, position));
+        setSelected(null);
+        setDirty(true);
+    };
+
+    const turn = (id: number) => {
+        setLayout((current) => ({
+            ...current,
+            stacks: current.stacks.map((s) => ({
+                ...s,
+                boxes: s.boxes.map((b) =>
+                    b.id === id
+                        ? {
+                              ...b,
+                              orientation:
+                                  b.orientation === 'warm' ? 'cold' : 'warm',
+                          }
+                        : b,
+                ),
+            })),
+        }));
+        setDirty(true);
+    };
+
+    const save = () =>
+        router.post(
+            arrange.url(),
+            {
+                date: changeDate,
+                stacks: layout.stacks.map((s) => ({
+                    hive_id: s.hive_id,
+                    boxes: s.boxes.map((b) => ({
+                        id: b.id,
+                        orientation: b.orientation,
+                    })),
+                })),
+            },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setSaving(true),
+                onFinish: () => setSaving(false),
+            },
+        );
+
+    const show = (query: { location?: number; date?: string }) => {
+        if (dirty && !confirm('Zahodit neuložené změny?')) {
+            return;
+        }
+
+        router.get(
+            index.url({
+                query: {
+                    location: query.location ?? locationId ?? undefined,
+                    date: query.date ?? (isToday ? undefined : date),
+                },
+            }),
+        );
+    };
+
+    const boxCard = (box: Box, inHive: boolean) => (
+        <div
+            key={box.id}
+            draggable={editable}
+            onDragStart={(e) =>
+                e.dataTransfer.setData('text/plain', String(box.id))
+            }
+            onClick={() =>
+                editable && setSelected(selected === box.id ? null : box.id)
+            }
+            style={{ minHeight: `${box.height * 2.5 + 12}px` }}
+            className={`flex items-center justify-between gap-2 rounded-md border-2 bg-amber-100 px-2 text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100 ${
+                selected === box.id
+                    ? 'border-primary ring-2 ring-primary'
+                    : 'border-amber-700/40'
+            } ${editable ? 'cursor-grab' : ''}`}
+        >
+            <span>
+                <span className="font-mono font-semibold">{box.code}</span>{' '}
+                <span className="text-xs">{box.size}</span>
+                <span className="block text-xs opacity-70">
+                    {box.frames} rámků
+                </span>
+            </span>
+            {inHive && (
+                <button
+                    type="button"
+                    disabled={!editable}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        turn(box.id);
+                    }}
+                    title="Teplá stavba: rámky rovnoběžně s česnem. Studená: kolmo na česno."
+                    className="rounded border border-current/30 px-1.5 py-0.5 text-xs"
+                >
+                    {box.orientation === 'warm'
+                        ? '═ teplá'
+                        : box.orientation === 'cold'
+                          ? '║ studená'
+                          : '? stavba'}
+                </button>
+            )}
+        </div>
+    );
+
+    // Místo mezi nástavky: cíl přetažení i druhého ťuknutí.
+    const slot = (hiveId: number | null, position: number) => {
+        if (!editable) {
+            return null;
+        }
+
+        return (
+            <button
+                type="button"
+                aria-label="Vložit sem"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    move(
+                        Number(e.dataTransfer.getData('text/plain')),
+                        hiveId,
+                        position,
+                    );
+                }}
+                onClick={() =>
+                    selected !== null && move(selected, hiveId, position)
+                }
+                className={`w-full rounded transition-all ${
+                    selected !== null
+                        ? 'h-7 border border-dashed border-primary text-xs'
+                        : 'h-3'
+                }`}
+            >
+                {selected !== null && 'sem'}
+            </button>
+        );
+    };
+
+    return (
+        <div className="space-y-6 p-4">
+            <Heading
+                title="Nástavky"
+                description="Nástavek přetáhni na nové místo, na mobilu na něj ťukni a pak na „sem“. Dole je česno."
+            />
+
+            <div className="flex flex-wrap items-end gap-3">
+                <div className="grid gap-1">
+                    <Label htmlFor="location">Stanoviště</Label>
+                    <select
+                        id="location"
+                        className={selectClass}
+                        value={locationId ?? ''}
+                        onChange={(e) =>
+                            show({ location: Number(e.target.value) })
+                        }
+                    >
+                        {locations.map((l) => (
+                            <option key={l.id} value={l.id}>
+                                {l.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+                <div className="grid gap-1">
+                    <Label htmlFor="view-date">Stav ke dni</Label>
+                    <Input
+                        id="view-date"
+                        type="date"
+                        value={date}
+                        max={today}
+                        onChange={(e) =>
+                            e.target.value && show({ date: e.target.value })
+                        }
+                    />
+                </div>
+                {!isToday && (
+                    <Button
+                        variant="outline"
+                        onClick={() => router.get(index.url())}
+                    >
+                        Zpět na dnešek
+                    </Button>
+                )}
+            </div>
+
+            {editable && dirty && (
+                <div className="sticky top-2 z-10 flex flex-wrap items-end gap-3 rounded-lg border bg-background p-3 shadow">
+                    <div className="grid gap-1">
+                        <Label htmlFor="change-date">Kdy se to stalo</Label>
+                        <Input
+                            id="change-date"
+                            type="date"
+                            value={changeDate}
+                            max={today}
+                            onChange={(e) => setChangeDate(e.target.value)}
+                        />
+                    </div>
+                    <Button onClick={save} disabled={saving}>
+                        Uložit změny
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() => {
+                            setLayout({ stacks, storage });
+                            setDirty(false);
+                            setSelected(null);
+                        }}
+                    >
+                        Zrušit
+                    </Button>
+                </div>
+            )}
+            <InputError message={errors.boxes ?? errors.date} />
+
+            <div className="flex gap-4 overflow-x-auto pb-2">
+                {layout.stacks.map((stack) => (
+                    <div key={stack.hive_id} className="w-48 shrink-0">
+                        <p className="mb-1 truncate text-center text-sm font-medium">
+                            {stack.name}
+                            {stack.code && (
+                                <span className="ml-1 font-mono text-xs text-muted-foreground">
+                                    {stack.code}
+                                </span>
+                            )}
+                        </p>
+                        <div className="flex min-h-64 flex-col justify-end">
+                            {slot(stack.hive_id, stack.boxes.length)}
+                            {stack.boxes
+                                .map((box, level) => (
+                                    <div key={box.id}>
+                                        {boxCard(box, true)}
+                                        {slot(stack.hive_id, level)}
+                                    </div>
+                                ))
+                                .reverse()}
+                        </div>
+                        <div className="h-2 rounded bg-foreground/60" />
+                    </div>
+                ))}
+                {layout.stacks.length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Na tomto stanovišti nejsou žádné úly.
+                    </p>
+                )}
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Sklad</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {layout.storage.map((box) => (
+                            <div key={box.id} className="w-40">
+                                {boxCard(box, false)}
+                                {editable && selected === box.id && !dirty && (
+                                    <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => {
+                                            if (
+                                                confirm(
+                                                    `Vyřadit nástavek ${box.code}?`,
+                                                )
+                                            ) {
+                                                router.delete(
+                                                    destroy.url(box.id),
+                                                    { preserveScroll: true },
+                                                );
+                                            }
+                                        }}
+                                    >
+                                        Vyřadit
+                                    </Button>
+                                )}
+                            </div>
+                        ))}
+                        {layout.storage.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                Ve skladu nic není.
+                            </p>
+                        )}
+                    </div>
+                    {slot(null, 0)}
+
+                    {editable && !dirty && (
+                        <Form
+                            {...store.form()}
+                            options={{ preserveScroll: true }}
+                            className="flex flex-wrap items-end gap-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="frame_size">
+                                            Rámková míra
+                                        </Label>
+                                        <select
+                                            id="frame_size"
+                                            name="frame_size"
+                                            className={selectClass}
+                                        >
+                                            {sizes.map((s) => (
+                                                <option
+                                                    key={s.value}
+                                                    value={s.value}
+                                                >
+                                                    {s.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="count">Počet</Label>
+                                        <Input
+                                            id="count"
+                                            name="count"
+                                            type="number"
+                                            min={1}
+                                            max={50}
+                                            defaultValue={1}
+                                            className="w-20"
+                                        />
+                                        <InputError message={errors.count} />
+                                    </div>
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="frames">Rámků</Label>
+                                        <Input
+                                            id="frames"
+                                            name="frames"
+                                            type="number"
+                                            min={1}
+                                            max={20}
+                                            defaultValue={11}
+                                            className="w-20"
+                                        />
+                                        <InputError message={errors.frames} />
+                                    </div>
+                                    <Button disabled={processing}>
+                                        Přidat nástavky
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+
+Boxes.layout = {
+    breadcrumbs: [{ title: 'Nástavky', href: index() }],
+};

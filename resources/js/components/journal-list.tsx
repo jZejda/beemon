@@ -57,7 +57,7 @@ export function JournalList({
                             onClick={() => {
                                 if (
                                     confirm(
-                                        'Smazat záznam? U přesunu úl zůstane, kde je teď.',
+                                        'Smazat záznam? Úl ani nástavky se tím nevrátí, kde byly.',
                                     )
                                 ) {
                                     router.delete(destroy.url(e.id), {

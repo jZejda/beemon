@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Tenant\BoxController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\DeviceController;
 use App\Http\Controllers\Tenant\GatewayController;
@@ -52,6 +53,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('hives/{hive}', [HiveController::class, 'show'])->name('hives.show');
         Route::patch('hives/{hive}', [HiveController::class, 'update'])->name('hives.update');
         Route::delete('hives/{hive}', [HiveController::class, 'destroy'])->name('hives.destroy');
+
+        Route::get('boxes', [BoxController::class, 'index'])->name('boxes.index');
+        Route::post('boxes', [BoxController::class, 'store'])->name('boxes.store');
+        Route::post('boxes/arrange', [BoxController::class, 'arrange'])->name('boxes.arrange');
+        Route::delete('boxes/{box}', [BoxController::class, 'destroy'])->name('boxes.destroy');
 
         Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
         Route::post('journal', [JournalController::class, 'store'])->name('journal.store');
