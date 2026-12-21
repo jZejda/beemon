@@ -54,10 +54,10 @@ Pokud kterýkoli krok spadne, `current` zůstává na předchozí release.
 - SSH klíč nahraný na server: `ssh-copy-id -i ~/.ssh/id_rsa.pub -p <port> <uživatel>@<server>`
 - `make up` (Sail)
 
-### 3.2 Doplnit host
+### 3.2 Host
 
-V `deploy.php` nahraď hodnoty `TODO` u hosta `prod` (server, SSH uživatel, port, deploy path).
-Dokud tam `TODO` zůstane, deploy se odmítne spustit.
+Host `prod` je v `deploy.php` vyplněný: `ssh-731459@dw303.webglobe.com`, port `20001`,
+deploy path `/home/html/multi_731459/jirizejda.cz/_sub/beemon` (stejný účet jako Dalin demo).
 
 ### 3.3 Preflight na serveru
 
@@ -67,6 +67,10 @@ php8.4 -v                                   # musí být >= 8.4
 php8.4 -m | grep -E 'intl|dom|mbstring|openssl|pdo_mysql|curl|zip|fileinfo|bcmath'
 df -h .                                     # 5 releasů × vendor/ zabere místo
 ```
+
+Web běží na PHP 8.5 (nastavuje se v administraci hostingu), ale příkazová řádka na serveru
+nabízí nejvýš 8.4, proto deploy (composer, artisan) používá `php8.4`. Aplikace proto musí
+fungovat na obou verzích.
 
 Composer si Deployer umí stáhnout sám, git na serveru není potřeba (`local_archive`).
 

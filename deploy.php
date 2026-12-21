@@ -98,15 +98,14 @@ set('update_code_strategy', function (): string {
 // Hosty
 // -----------------------------------------------------------------------------
 //
-// TODO: po založení hostingu doplnit server, SSH uživatele, port a cestu
-//       (hodnoty "TODO" deploy odmítne, viz deploy:check_host).
-//       Document root domény musí ukazovat na {{deploy_path}}/current/public.
+// Stejný server a účet jako Dalin demo.
+// Document root domény musí ukazovat na {{deploy_path}}/current/public.
 
 host('prod')
-    ->setHostname('TODO.webglobe.com')
-    ->setRemoteUser('TODO')
-    ->setPort(20000)
-    ->setDeployPath('/home/html/TODO/jirizejda.cz/_sub/beemon')
+    ->setHostname('dw303.webglobe.com')
+    ->setRemoteUser('ssh-731459')
+    ->setPort(20001)
+    ->setDeployPath('/home/html/multi_731459/jirizejda.cz/_sub/beemon')
     ->setLabels(['stage' => 'prod'])
     ->set('public_url', 'https://beemon.jirizejda.cz');
 
