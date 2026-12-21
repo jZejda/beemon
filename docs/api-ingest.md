@@ -51,6 +51,48 @@ Sketch měří každých 15 minut a mezi měřeními spí. Neodeslaná měření
 která přežije spánek, ale ne odpojení napájení. Ověřuje certifikát proti kořeni ISRG Root X1
 (platí do 2035); kdyby se na webu změnila certifikační autorita, je potřeba ve sketchi vyměnit `ROOT_CA`.
 
+## Brána s více váhami
+
+Jedna jednotka na stanovišti (ESP32 s GSM) posílá váhy z více úlů a teplotu s vlhkostí stanoviště.
+
+1. V aplikaci v sekci **Brány** založ bránu a zkopíruj klíč `bmg_...` (zobrazí se jen jednou).
+2. V detailu brány přiřaď kanály k úlům téhož stanoviště. Kanál je číslo nebo krátký kód portu,
+   na kterém je váha zapojená.
+
+`POST /api/v1/ingest/weights`, hlavička `X-Api-Key: bmg_...`:
+
+```bash
+curl -X POST https://beemon.jirizejda.cz/api/v1/ingest/weights \
+  -H "X-Api-Key: bmg_..." -H "Content-Type: application/json" -H "Accept: application/json" \
+  -d '{
+    "measured_at": "2026-12-21T10:00:00Z",
+    "battery_v": 3.9,
+    "environment": { "temperature_c": 14.2, "humidity_pct": 68 },
+    "readings": [
+      { "channel": "1", "weight_g": 41250 },
+      { "channel": "2", "weight_g": 38900 }
+    ]
+  }'
+```
+
+- `environment`, `battery_v` i `measured_at` jsou nepovinné. Musí přijít `readings` nebo `environment`.
+- Nejvýš 32 vah v jednom požadavku, každý kanál jen jednou.
+- Vadná váha (`null`, mimo 0 až 500000 g) nebo čidlo mimo rozsah neshodí požadavek: ostatní se uloží
+  a vadné se vrátí v `rejected`. Data vypnuté váhy se vrátí tamtéž.
+- Kanál bez úlu se **neuloží**, vrátí se v `unknown_channels` a aplikace ho nabídne k přiřazení.
+- Odpověď `201` (něco nového) nebo `200` (už existovalo či nebylo co uložit). Po obou může zařízení
+  měření zahodit; `401`, `429` a `5xx` má zkusit znovu později.
+- Každé odeslané dávce z minulosti patří vlastní `measured_at`, jeden požadavek na jeden čas.
+
+```json
+{
+    "measured_at": "2026-12-21T10:00:00+00:00",
+    "stored": ["1", "2"],
+    "unknown_channels": [],
+    "rejected": []
+}
+```
+
 ## Úprava dokumentace API
 
 Dokumentace se generuje z kódu (Scramble). Po změně endpointu spusť `make openapi` a commitni

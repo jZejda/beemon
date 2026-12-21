@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateDevice;
+use App\Http\Middleware\AuthenticateGateway;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantSelected;
 use App\Http\Middleware\HandleAppearance;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'device' => AuthenticateDevice::class,
+            'gateway' => AuthenticateGateway::class,
             'super_admin' => EnsureSuperAdmin::class,
             'token.tenant' => SetTenantFromToken::class,
             'tenant' => EnsureTenantSelected::class,

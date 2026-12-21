@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { dateTime, environment } from '@/lib/format';
 import { destroy, index, store, update } from '@/routes/locations';
 import type { Auth } from '@/types';
 
@@ -17,6 +18,12 @@ type LocationRow = {
     latitude: string | null;
     longitude: string | null;
     hives_count: number;
+    environment: {
+        gateway: string;
+        temperature_c: string | null;
+        humidity_pct: string | null;
+        measured_at: string;
+    }[];
 };
 
 export default function Locations({ locations }: { locations: LocationRow[] }) {
@@ -155,6 +162,7 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                 <th className="p-3">Název</th>
                                 <th className="p-3">Úlů</th>
                                 <th className="p-3">Poloha</th>
+                                <th className="p-3">Teplota a vlhkost</th>
                                 <th className="p-3" />
                             </tr>
                         </thead>
@@ -165,7 +173,7 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                         key={l.id}
                                         className="border-t bg-muted/30"
                                     >
-                                        <td className="p-3" colSpan={4}>
+                                        <td className="p-3" colSpan={5}>
                                             <Form
                                                 {...update.form(l.id)}
                                                 options={{
@@ -291,6 +299,26 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                                 '—'
                                             )}
                                         </td>
+                                        <td className="p-3">
+                                            {l.environment.length === 0
+                                                ? '—'
+                                                : l.environment.map((e) => (
+                                                      <div
+                                                          key={e.gateway}
+                                                          title={dateTime(
+                                                              e.measured_at,
+                                                          )}
+                                                      >
+                                                          <span className="text-muted-foreground">
+                                                              {e.gateway}:
+                                                          </span>{' '}
+                                                          {environment(
+                                                              e.temperature_c,
+                                                              e.humidity_pct,
+                                                          )}
+                                                      </div>
+                                                  ))}
+                                        </td>
                                         <td className="space-x-2 p-3 text-right">
                                             {canManage && (
                                                 <>
@@ -335,7 +363,7 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
                                 <tr>
                                     <td
                                         className="p-3 text-muted-foreground"
-                                        colSpan={4}
+                                        colSpan={5}
                                     >
                                         Zatím žádné stanoviště.
                                     </td>

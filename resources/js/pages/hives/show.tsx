@@ -12,9 +12,11 @@ import {
 } from 'recharts';
 import { DeviceMoveDialog } from '@/components/device-move-dialog';
 import type { MoveTarget } from '@/components/device-move-dialog';
+import { EnvironmentCharts } from '@/components/environment-charts';
+import type { EnvironmentSeries } from '@/components/environment-charts';
 import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import InputError from '@/components/input-error';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { NewKey } from '@/components/new-key';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +29,7 @@ import {
     store as storeDevice,
     update as updateDevice,
 } from '@/routes/devices';
+import { show as showGateway } from '@/routes/gateways';
 import { destroy as destroyHive, index, show, labels } from '@/routes/hives';
 import type { Auth } from '@/types';
 
@@ -34,7 +37,9 @@ type Point = { t: string; weight_g: number; temperature_c: number | null };
 type DeviceRow = {
     id: number;
     name: string;
-    api_key_hint: string;
+    api_key_hint: string | null;
+    channel: string | null;
+    gateway: { id: number; name: string; location_id: number } | null;
     active: boolean;
     last_seen_at: string | null;
     silent: boolean;
@@ -53,7 +58,8 @@ type Props = {
     range: '24h' | '7d' | '30d';
     points: Point[];
     devices: DeviceRow[];
-    moveTargets: MoveTarget[];
+    moveTargets: (MoveTarget & { location_id: number })[];
+    environment: EnvironmentSeries[];
     newKey: { device: string; key: string } | null;
 };
 
@@ -70,6 +76,7 @@ export default function HiveShow({
     points,
     devices,
     moveTargets,
+    environment,
     newKey,
 }: Props) {
     const { auth } = usePage<{ auth: Auth }>().props;
@@ -289,6 +296,19 @@ export default function HiveShow({
                     </CardContent>
                 </Card>
 
+                {environment.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>
+                                Teplota a vlhkost na stanovišti
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <EnvironmentCharts series={environment} />
+                        </CardContent>
+                    </Card>
+                )}
+
                 <Card>
                     <CardHeader>
                         <CardTitle>Váhy (zařízení)</CardTitle>
@@ -300,7 +320,7 @@ export default function HiveShow({
                             <thead className="text-left text-muted-foreground">
                                 <tr>
                                     <th className="py-2">Název</th>
-                                    <th>Klíč</th>
+                                    <th>Klíč / brána</th>
                                     <th>Naposledy vidět</th>
                                     <th />
                                 </tr>
@@ -322,7 +342,19 @@ export default function HiveShow({
                                             )}
                                         </td>
                                         <td className="font-mono">
-                                            {d.api_key_hint}…
+                                            {d.gateway ? (
+                                                <Link
+                                                    href={showGateway(
+                                                        d.gateway.id,
+                                                    )}
+                                                    className="font-sans underline underline-offset-4"
+                                                >
+                                                    {d.gateway.name}, kanál{' '}
+                                                    {d.channel}
+                                                </Link>
+                                            ) : (
+                                                `${d.api_key_hint}…`
+                                            )}
                                         </td>
                                         <td>{dateTime(d.last_seen_at)}</td>
                                         <td className="space-x-2 text-right">
@@ -349,29 +381,31 @@ export default function HiveShow({
                                                             ? 'Vypnout'
                                                             : 'Zapnout'}
                                                     </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={() => {
-                                                            if (
-                                                                confirm(
-                                                                    'Vygenerovat nový klíč? Starý přestane hned platit.',
-                                                                )
-                                                            ) {
-                                                                router.post(
-                                                                    regenerate.url(
-                                                                        d.id,
-                                                                    ),
-                                                                    {},
-                                                                    {
-                                                                        preserveScroll: true,
-                                                                    },
-                                                                );
-                                                            }
-                                                        }}
-                                                    >
-                                                        Nový klíč
-                                                    </Button>
+                                                    {!d.gateway && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            onClick={() => {
+                                                                if (
+                                                                    confirm(
+                                                                        'Vygenerovat nový klíč? Starý přestane hned platit.',
+                                                                    )
+                                                                ) {
+                                                                    router.post(
+                                                                        regenerate.url(
+                                                                            d.id,
+                                                                        ),
+                                                                        {},
+                                                                        {
+                                                                            preserveScroll: true,
+                                                                        },
+                                                                    );
+                                                                }
+                                                            }}
+                                                        >
+                                                            Nový klíč
+                                                        </Button>
+                                                    )}
                                                     {moveTargets.length > 0 && (
                                                         <Button
                                                             size="sm"
@@ -477,7 +511,11 @@ export default function HiveShow({
 
             <DeviceMoveDialog
                 device={moving}
-                targets={moveTargets}
+                targets={moveTargets.filter(
+                    (t) =>
+                        !moving?.gateway ||
+                        t.location_id === moving.gateway.location_id,
+                )}
                 onClose={() => setMoving(null)}
             />
 
@@ -497,34 +535,6 @@ export default function HiveShow({
                 onClose={() => setEditing(false)}
             />
         </>
-    );
-}
-
-function NewKey({ newKey }: { newKey: { device: string; key: string } }) {
-    return (
-        <Alert>
-            <AlertTitle>API klíč pro „{newKey.device}“</AlertTitle>
-            <AlertDescription className="space-y-2">
-                <p>
-                    Zkopíruj ho teď, znovu se už nezobrazí. Pošli ho z Arduina v
-                    hlavičce X-Api-Key.
-                </p>
-                <div className="flex items-center gap-2">
-                    <code className="rounded bg-muted px-2 py-1 font-mono text-sm break-all">
-                        {newKey.key}
-                    </code>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                            navigator.clipboard.writeText(newKey.key)
-                        }
-                    >
-                        Kopírovat
-                    </Button>
-                </div>
-            </AlertDescription>
-        </Alert>
     );
 }
 

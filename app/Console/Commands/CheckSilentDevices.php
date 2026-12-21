@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Device;
+use App\Models\Gateway;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Support\TenantManager;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 #[Signature('beemon:check-devices')]
@@ -19,15 +21,21 @@ class CheckSilentDevices extends Command
 {
     public function handle(TenantManager $tenants): int
     {
-        $silent = Device::withoutGlobalScope(TenantScope::class)
+        $devices = Device::withoutGlobalScope(TenantScope::class)
             ->silent()
             ->whereNull('silent_notified_at')
             ->with('hive.location')
             ->get()
             ->groupBy('tenant_id');
 
-        foreach ($silent as $tenantId => $devices) {
-            $tenant = Tenant::find($tenantId);
+        $gateways = Gateway::withoutGlobalScope(TenantScope::class)
+            ->silent()
+            ->whereNull('silent_notified_at')
+            ->get()
+            ->groupBy('tenant_id');
+
+        foreach ($devices->keys()->merge($gateways->keys())->unique() as $tenantId) {
+            $tenant = Tenant::findOrFail($tenantId);
             $tenants->set($tenant);
 
             // Příjemci: členové, kteří ve včelařství smí spravovat zařízení.
@@ -39,10 +47,15 @@ class CheckSilentDevices extends Command
                 continue;
             }
 
-            Notification::send($recipients, new DevicesSilent($tenant, $devices));
-            Device::withoutGlobalScope(TenantScope::class)->whereKey($devices->modelKeys())->update(['silent_notified_at' => now()]);
+            $silentDevices = $devices->get($tenantId) ?? new Collection;
+            $silentGateways = $gateways->get($tenantId) ?? new Collection;
 
-            $this->info("{$tenant->name}: {$devices->count()} mlčících vah, upozorněno {$recipients->count()} lidí.");
+            Notification::send($recipients, new DevicesSilent($tenant, $silentDevices, $silentGateways));
+
+            Device::withoutGlobalScope(TenantScope::class)->whereKey($silentDevices->pluck('id'))->update(['silent_notified_at' => now()]);
+            Gateway::withoutGlobalScope(TenantScope::class)->whereKey($silentGateways->pluck('id'))->update(['silent_notified_at' => now()]);
+
+            $this->info("{$tenant->name}: {$silentDevices->count()} mlčících vah, {$silentGateways->count()} bran, upozorněno {$recipients->count()} lidí.");
         }
 
         $tenants->set(null);

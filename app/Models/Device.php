@@ -16,9 +16,11 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property int $tenant_id
  * @property int $hive_id
+ * @property int|null $gateway_id
+ * @property string|null $channel
  * @property string $name
- * @property string $api_key_hash
- * @property string $api_key_hint
+ * @property string|null $api_key_hash
+ * @property string|null $api_key_hint
  * @property bool $active
  * @property CarbonInterface|null $last_seen_at
  * @property CarbonInterface|null $silent_notified_at
@@ -43,6 +45,12 @@ class Device extends Model
         return $this->belongsTo(Hive::class);
     }
 
+    /** @return BelongsTo<Gateway, $this> */
+    public function gateway(): BelongsTo
+    {
+        return $this->belongsTo(Gateway::class);
+    }
+
     /**
      * Aktivní váhy, které se neozvaly déle než zadaný počet hodin (nebo se nikdy neozvaly a jsou starší).
      *
@@ -52,9 +60,13 @@ class Device extends Model
     {
         $threshold = now()->subHours($hours ?? config('beemon.silent_after_hours'));
 
-        $query->where('devices.active', true)->where(fn (Builder $q) => $q
-            ->where('devices.last_seen_at', '<', $threshold)
-            ->orWhere(fn (Builder $q) => $q->whereNull('devices.last_seen_at')->where('devices.created_at', '<', $threshold)));
+        $query->where('devices.active', true)
+            // Vypnutá brána: její váhy mlčí záměrně.
+            ->where(fn (Builder $q) => $q->whereNull('devices.gateway_id')
+                ->orWhereIn('devices.gateway_id', fn ($sub) => $sub->select('id')->from('gateways')->where('active', true)))
+            ->where(fn (Builder $q) => $q
+                ->where('devices.last_seen_at', '<', $threshold)
+                ->orWhere(fn (Builder $q) => $q->whereNull('devices.last_seen_at')->where('devices.created_at', '<', $threshold)));
     }
 
     public function isSilent(): bool

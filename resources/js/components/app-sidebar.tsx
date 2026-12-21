@@ -8,6 +8,7 @@ import {
     Hexagon,
     LayoutGrid,
     MapPin,
+    Radio,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as tenantsIndex } from '@/routes/admin/tenants';
+import { index as gatewaysIndex } from '@/routes/gateways';
 import { index as harvestsIndex } from '@/routes/harvests';
 import { index as hivesIndex } from '@/routes/hives';
 import { index as seasonIndex } from '@/routes/season';
@@ -71,6 +73,14 @@ export function AppSidebar() {
                 title: 'Stanoviště',
                 href: locationsIndex(),
                 icon: MapPin,
+            });
+        }
+
+        if (auth.can.includes('hives.view')) {
+            mainNavItems.push({
+                title: 'Brány',
+                href: gatewaysIndex(),
+                icon: Radio,
             });
         }
 

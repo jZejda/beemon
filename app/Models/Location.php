@@ -25,4 +25,10 @@ class Location extends Model
     {
         return $this->hasMany(Hive::class);
     }
+
+    /** @return HasMany<Gateway, $this> */
+    public function gateways(): HasMany
+    {
+        return $this->hasMany(Gateway::class);
+    }
 }

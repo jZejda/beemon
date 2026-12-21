@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Tenant\DashboardController;
 use App\Http\Controllers\Tenant\DeviceController;
+use App\Http\Controllers\Tenant\GatewayController;
 use App\Http\Controllers\Tenant\HarvestController;
 use App\Http\Controllers\Tenant\HiveCompareController;
 use App\Http\Controllers\Tenant\HiveController;
@@ -58,6 +59,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('treatments', [TreatmentController::class, 'index'])->name('treatments.index');
         Route::post('treatments', [TreatmentController::class, 'store'])->name('treatments.store');
         Route::delete('treatments/{treatment}', [TreatmentController::class, 'destroy'])->name('treatments.destroy');
+
+        Route::get('gateways', [GatewayController::class, 'index'])->name('gateways.index');
+        Route::post('gateways', [GatewayController::class, 'store'])->name('gateways.store');
+        Route::get('gateways/{gateway}', [GatewayController::class, 'show'])->name('gateways.show');
+        Route::patch('gateways/{gateway}', [GatewayController::class, 'update'])->name('gateways.update');
+        Route::delete('gateways/{gateway}', [GatewayController::class, 'destroy'])->name('gateways.destroy');
+        Route::post('gateways/{gateway}/regenerate', [GatewayController::class, 'regenerate'])->name('gateways.regenerate');
+        Route::post('gateways/{gateway}/channels', [GatewayController::class, 'storeChannel'])->name('gateways.channels.store');
 
         Route::post('hives/{hive}/devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::patch('devices/{device}', [DeviceController::class, 'update'])->name('devices.update');

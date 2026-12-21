@@ -18,3 +18,15 @@ export function dateTime(iso: string | null | undefined): string {
           })
         : '—';
 }
+
+export function environment(
+    temperature: number | string | null | undefined,
+    humidity: number | string | null | undefined,
+): string {
+    const parts = [
+        temperature != null ? `${nf.format(Number(temperature))} °C` : null,
+        humidity != null ? `${nf.format(Number(humidity))} %` : null,
+    ].filter(Boolean);
+
+    return parts.length ? parts.join(', ') : '—';
+}

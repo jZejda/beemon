@@ -192,6 +192,250 @@
                     }
                 }
             }
+        },
+        "/v1/ingest/weights": {
+            "post": {
+                "operationId": "ingest.weights",
+                "description": "Br\u00e1na se ur\u010d\u00ed z API kl\u00ed\u010de, v\u00e1hy podle \u010d\u00edsla kan\u00e1lu, kter\u00e9 je v aplikaci p\u0159i\u0159azen\u00e9 k \u00falu.\nTeplota a vlhkost pat\u0159\u00ed stanovi\u0161ti. Vadn\u00e1 hodnota neshod\u00ed cel\u00fd po\u017eadavek: ostatn\u00ed se ulo\u017e\u00ed\na vadn\u00e1 se vr\u00e1t\u00ed v `rejected`. Kan\u00e1l bez p\u0159i\u0159azen\u00e9ho \u00falu se neulo\u017e\u00ed, vr\u00e1t\u00ed se\nv `unknown_channels` a nab\u00eddne se k p\u0159i\u0159azen\u00ed v aplikaci. Opakovan\u00e9 odesl\u00e1n\u00ed je bezpe\u010dn\u00e9.",
+                "summary": "Odeslat m\u011b\u0159en\u00ed z br\u00e1ny",
+                "tags": [
+                    "IngestWeights"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "measured_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time",
+                                        "description": "\u010cas m\u011b\u0159en\u00ed (ISO 8601), nejv\u00fd\u0161 5 minut v budoucnosti. Bez n\u011bj se pou\u017eije \u010das p\u0159\u00edjmu.",
+                                        "examples": [
+                                            "2026-12-21T10:00:00Z"
+                                        ]
+                                    },
+                                    "battery_v": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "description": "Nap\u011bt\u00ed baterie br\u00e1ny ve voltech (0 a\u017e 30).",
+                                        "examples": [
+                                            3.9
+                                        ]
+                                    },
+                                    "environment": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "description": "\u010cidlo stanovi\u0161t\u011b, nepovinn\u00e9.",
+                                        "properties": {
+                                            "temperature_c": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "description": "Teplota stanovi\u0161t\u011b ve \u00b0C (-60 a\u017e 100).",
+                                                "examples": [
+                                                    14.2
+                                                ]
+                                            },
+                                            "humidity_pct": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "description": "Relativn\u00ed vlhkost v % (0 a\u017e 100).",
+                                                "examples": [
+                                                    68
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "readings": {
+                                        "type": "array",
+                                        "description": "V\u00e1hy zapojen\u00e9 na br\u00e1n\u011b.",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "channel": {
+                                                    "type": "string",
+                                                    "description": "\u010c\u00edslo nebo k\u00f3d kan\u00e1lu, na kter\u00e9m je v\u00e1ha zapojen\u00e1.",
+                                                    "pattern": "^[A-Za-z0-9_-]{1,20}$",
+                                                    "examples": [
+                                                        "1"
+                                                    ]
+                                                },
+                                                "weight_g": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ],
+                                                    "description": "V\u00e1ha v gramech (0 a\u017e 500000), null pokud se ji nepoda\u0159ilo p\u0159e\u010d\u00edst.",
+                                                    "examples": [
+                                                        41250
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "channel",
+                                                "weight_g"
+                                            ]
+                                        },
+                                        "maxItems": 32,
+                                        "uniqueItems": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Nic nov\u00e9ho: data u\u017e existovala, nebo nebylo co ulo\u017eit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "measured_at": {
+                                            "type": "string"
+                                        },
+                                        "stored": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "unknown_channels": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "rejected": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "measured_at",
+                                        "stored",
+                                        "unknown_channels",
+                                        "rejected"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Moc po\u017eadavk\u016f (limit 120 za minutu na kl\u00ed\u010d).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "message": "Too Many Attempts."
+                                        }
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "201": {
+                        "description": "Ulo\u017eena nov\u00e1 data.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "measured_at": "2026-12-21T10:00:00+00:00",
+                                            "stored": [
+                                                "1",
+                                                "2"
+                                            ],
+                                            "unknown_channels": [],
+                                            "rejected": []
+                                        }
+                                    ],
+                                    "properties": {
+                                        "measured_at": {
+                                            "type": "string"
+                                        },
+                                        "stored": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "unknown_channels": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "rejected": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "measured_at",
+                                        "stored",
+                                        "unknown_channels",
+                                        "rejected"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Chybn\u00fd, vypnut\u00fd nebo chyb\u011bj\u00edc\u00ed API kl\u00ed\u010d br\u00e1ny.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "examples": [
+                                        {
+                                            "message": "Neplatn\u00fd API kl\u00ed\u010d."
+                                        }
+                                    ],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {

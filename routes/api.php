@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\V1\IngestWeightController;
+use App\Http\Controllers\Api\V1\IngestWeightsController;
 use App\Http\Controllers\Api\V1\RecordController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -11,8 +12,10 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // Zařízení (Arduino) – autentizace klíčem X-Api-Key
-Route::prefix('v1')->middleware(['throttle:ingest', 'device'])->group(function () {
-    Route::post('ingest/weight', IngestWeightController::class)->name('api.ingest.weight');
+Route::prefix('v1')->middleware('throttle:ingest')->group(function () {
+    Route::post('ingest/weight', IngestWeightController::class)->middleware('device')->name('api.ingest.weight');
+    // Brána s více váhami, klíč patří bráně
+    Route::post('ingest/weights', IngestWeightsController::class)->middleware('gateway')->name('api.ingest.weights');
 });
 
 // Interní API s osobním tokenem (Sanctum), token je vázaný na jedno včelařství

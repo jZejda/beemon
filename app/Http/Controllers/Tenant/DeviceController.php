@@ -31,6 +31,8 @@ class DeviceController extends Controller
     public function regenerate(Device $device): RedirectResponse
     {
         Gate::authorize(TenantPermission::DevicesManage->value);
+        // Váha na bráně vlastní klíč nemá.
+        abort_if($device->gateway_id !== null, 404);
 
         $key = $device->issueKey();
         $device->save();
@@ -58,9 +60,14 @@ class DeviceController extends Controller
     {
         Gate::authorize(TenantPermission::DevicesManage->value);
 
-        $data = $request->validate([
-            'hive_id' => ['required', Rule::exists('hives', 'id')->where('tenant_id', app(TenantManager::class)->id())],
-        ]);
+        $hiveExists = Rule::exists('hives', 'id')->where('tenant_id', app(TenantManager::class)->id());
+
+        // Váha na bráně je drátem na stejném stanovišti jako brána.
+        if ($device->gateway) {
+            $hiveExists->where('location_id', $device->gateway->location_id);
+        }
+
+        $data = $request->validate(['hive_id' => ['required', $hiveExists]]);
 
         $device->update(['hive_id' => (int) $data['hive_id']]);
 

@@ -6,6 +6,7 @@ use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
 use App\Models\Hive;
 use App\Models\Location;
+use App\Support\EnvironmentSeries;
 use App\Support\HiveOverview;
 use App\Support\TenantManager;
 use Illuminate\Http\RedirectResponse;
@@ -75,10 +76,15 @@ class HiveController extends Controller
             'locations' => Location::orderBy('name')->get(['id', 'name']),
             'range' => $range,
             'points' => $this->points($hive, self::RANGES[$range]),
-            'devices' => $hive->devices()->orderBy('name')->get(['id', 'name', 'api_key_hint', 'active', 'last_seen_at', 'created_at'])
-                ->map(fn ($d) => [...$d->only(['id', 'name', 'api_key_hint', 'active', 'last_seen_at']), 'silent' => $d->isSilent()]),
+            'devices' => $hive->devices()->with('gateway:id,name,location_id')->orderBy('name')->get()
+                ->map(fn ($d) => [
+                    ...$d->only(['id', 'name', 'api_key_hint', 'active', 'last_seen_at', 'channel']),
+                    'gateway' => $d->gateway?->only(['id', 'name', 'location_id']),
+                    'silent' => $d->isSilent(),
+                ]),
+            'environment' => EnvironmentSeries::by('location_id', $hive->location_id, self::RANGES[$range]),
             'moveTargets' => Hive::with('location:id,name')->whereKeyNot($hive->id)->orderBy('name')->get()
-                ->map(fn (Hive $h) => ['id' => $h->id, 'name' => $h->name, 'code' => $h->code, 'location' => $h->location?->name]),
+                ->map(fn (Hive $h) => ['id' => $h->id, 'name' => $h->name, 'code' => $h->code, 'location' => $h->location?->name, 'location_id' => $h->location_id]),
             'newKey' => session('new_key'),
         ]);
     }

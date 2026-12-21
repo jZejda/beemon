@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Enums\TenantPermission;
 use App\Http\Controllers\Controller;
+use App\Models\Gateway;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,18 @@ class LocationController extends Controller
         Gate::authorize(TenantPermission::LocationsView->value);
 
         return Inertia::render('locations/index', [
-            'locations' => Location::withCount('hives')->orderBy('name')->get(),
+            'locations' => Location::withCount('hives')->with('gateways.latestEnvironment')->orderBy('name')->get()
+                ->map(fn (Location $l) => [
+                    ...$l->only(['id', 'name', 'note', 'latitude', 'longitude', 'hives_count']),
+                    'environment' => $l->gateways
+                        ->filter(fn (Gateway $g) => $g->latestEnvironment?->location_id === $l->id)
+                        ->map(fn (Gateway $g) => [
+                            'gateway' => $g->name,
+                            'temperature_c' => $g->latestEnvironment?->temperature_c,
+                            'humidity_pct' => $g->latestEnvironment?->humidity_pct,
+                            'measured_at' => $g->latestEnvironment?->measured_at,
+                        ])->values(),
+                ]),
         ]);
     }
 
@@ -46,6 +58,10 @@ class LocationController extends Controller
 
         if ($location->hives()->exists()) {
             return back()->withErrors(['location' => 'Stanoviště s úly nejde smazat, nejdřív úly přesuň nebo smaž.']);
+        }
+
+        if ($location->gateways()->exists()) {
+            return back()->withErrors(['location' => 'Stanoviště s bránou nejde smazat, nejdřív bránu přesuň nebo smaž.']);
         }
 
         $location->delete();

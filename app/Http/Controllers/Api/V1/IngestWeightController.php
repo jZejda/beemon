@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Ingest\StoreWeightReading;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
-use App\Models\WeightReading;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class IngestWeightController extends Controller
     #[Response(200, 'Měření se stejným `measured_at` už existovalo, hodnoty se přepsaly.', type: 'array{id: int, measured_at: string}', examples: [['id' => 1, 'measured_at' => '2026-12-19T10:00:00+00:00']])]
     #[Response(401, 'Chybný, vypnutý nebo chybějící API klíč.', type: 'array{message: string}', examples: [['message' => 'Neplatný API klíč.']])]
     #[Response(429, 'Moc požadavků (limit 120 za minutu na klíč).', type: 'array{message: string}', examples: [['message' => 'Too Many Attempts.']])]
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, StoreWeightReading $store): JsonResponse
     {
         /** @var Device $device */
         $device = $request->attributes->get('device');
@@ -55,19 +55,13 @@ class IngestWeightController extends Controller
 
         $measuredAt = isset($data['measured_at']) ? now()->parse($data['measured_at'])->utc() : now();
 
-        $reading = WeightReading::firstOrNew(
-            ['device_id' => $device->id, 'measured_at' => $measuredAt->startOfSecond()],
+        $reading = $store->handle(
+            $device,
+            $measuredAt->startOfSecond(),
+            (float) $data['weight_g'],
+            isset($data['temperature_c']) ? (float) $data['temperature_c'] : null,
+            isset($data['battery_v']) ? (float) $data['battery_v'] : null,
         );
-
-        // Úl se zapíše jen novému měření: opakované odeslání po přesunu váhy nesmí přepsat historii.
-        $reading->hive_id ??= $device->hive_id;
-        $reading->fill([
-            'weight_g' => (int) round((float) $data['weight_g']),
-            'temperature_c' => $data['temperature_c'] ?? null,
-            'battery_v' => $data['battery_v'] ?? null,
-        ])->save();
-
-        $device->forceFill(['last_seen_at' => now(), 'silent_notified_at' => null])->save();
 
         return response()->json([
             'id' => $reading->id,

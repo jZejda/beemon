@@ -20,7 +20,7 @@ class ApiDocsTest extends TestCase
     {
         $spec = $this->getJson('/docs/api.json')->json();
 
-        $this->assertSame(['/v1/ingest/weight'], array_keys($spec['paths']));
+        $this->assertEqualsCanonicalizing(['/v1/ingest/weight', '/v1/ingest/weights'], array_keys($spec['paths']));
         $this->assertSame('X-Api-Key', $spec['components']['securitySchemes']['apiKey']['name']);
     }
 
