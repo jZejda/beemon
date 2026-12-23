@@ -10,7 +10,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -95,9 +95,10 @@ export default function Compare({
         <>
             <Head title="Porovnání úlů" />
             <div className="space-y-6 p-4">
-                <Heading
+                <PageHeader
+                    image="hive-management"
                     title="Porovnání úlů"
-                    description="Váhy více úlů v jednom grafu."
+                    description="Váhy vybraných úlů v jednom grafu, ať vidíš, které včelstvo přibírá a které zaostává."
                 />
 
                 <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">

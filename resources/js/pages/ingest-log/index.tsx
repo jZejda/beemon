@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -133,12 +133,13 @@ export default function IngestLog({
         <>
             <Head title="Log měření" />
             <div className="space-y-6 p-4">
-                <Heading
+                <PageHeader
+                    image="gateways"
                     title="Log měření"
                     description={
                         tab === 'errors'
-                            ? `Požadavky, které neprošly celé. Uchovávají se ${keepDays} dní.`
-                            : 'Přijatá data od nejnovějších.'
+                            ? `Požadavky z vah a bran, které server odmítl, i s důvodem. Uchovávají se ${keepDays} dní.`
+                            : 'Co přesně dorazilo z vah a bran, od nejnovějších. Hodí se při ladění zařízení.'
                     }
                 />
 

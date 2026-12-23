@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { switchMethod } from '@/routes/tenants';
@@ -14,9 +14,10 @@ export default function SelectTenant({ tenants }: Props) {
         <>
             <Head title="Výběr včelařství" />
             <div className="mx-auto w-full max-w-xl space-y-6 p-4">
-                <Heading
+                <PageHeader
+                    image="tenant-management"
                     title="Vyber včelařství"
-                    description="Pod kterým včelařstvím chceš pracovat?"
+                    description="Patříš do více včelařství. Vyber, ve kterém chceš teď pracovat."
                 />
 
                 {tenants.length === 0 && (

@@ -38,6 +38,7 @@ import { show as showGateway } from '@/routes/gateways';
 import { destroy as destroyHive, index, show, labels } from '@/routes/hives';
 import { index as journalIndex } from '@/routes/journal';
 import type { Auth } from '@/types';
+import PageHeader from '@/components/page-header';
 
 type Point = { t: string; weight_g: number; temperature_c: number | null };
 type DeviceRow = {
@@ -109,46 +110,51 @@ export default function HiveShow({
         <>
             <Head title={hive.name} />
             <div className="space-y-8 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-2">
-                        <div>
-                            <h2 className="text-xl font-semibold tracking-tight">
-                                {hive.name}
-                            </h2>
-                            {hive.location && (
-                                <p className="text-sm text-muted-foreground">
-                                    Stanoviště: {hive.location.name}
-                                </p>
+                <PageHeader
+                    image="hive-management"
+                    title={
+                        <>
+                            {hive.name}
+                            {hive.code && (
+                                <Badge
+                                    variant="secondary"
+                                    className="ml-2 align-middle font-mono"
+                                >
+                                    {hive.code}
+                                </Badge>
                             )}
-                        </div>
-                        {hive.code && (
-                            <Badge variant="secondary" className="font-mono">
-                                {hive.code}
-                            </Badge>
-                        )}
-                        {hive.description && (
-                            <p className="max-w-prose text-sm whitespace-pre-line text-muted-foreground">
-                                {hive.description}
-                            </p>
-                        )}
-                    </div>
-                    <div className="flex gap-2">
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={labels.url({
-                                    query: { hives: [hive.id] },
-                                })}
-                            >
-                                Štítek s QR
-                            </Link>
-                        </Button>
-                        {canManage && (
-                            <Button onClick={() => setEditing(true)}>
-                                Upravit
+                        </>
+                    }
+                    description={
+                        hive.location
+                            ? `Stanoviště ${hive.location.name}. Váha, prostředí, deník zásahů a váhy připojené k tomuto úlu.`
+                            : 'Váha, prostředí, deník zásahů a váhy připojené k tomuto úlu.'
+                    }
+                    actions={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={labels.url({
+                                        query: { hives: [hive.id] },
+                                    })}
+                                >
+                                    Štítek s QR
+                                </Link>
                             </Button>
-                        )}
-                    </div>
-                </div>
+                            {canManage && (
+                                <Button onClick={() => setEditing(true)}>
+                                    Upravit
+                                </Button>
+                            )}
+                        </>
+                    }
+                >
+                    {hive.description && (
+                        <p className="max-w-prose text-sm whitespace-pre-line">
+                            {hive.description}
+                        </p>
+                    )}
+                </PageHeader>
 
                 {journal && (
                     <Card>

@@ -1,6 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { HiveEditDialog } from '@/components/hive-edit-dialog';
 import { HiveTable } from '@/components/hive-table';
 import type { HiveRow } from '@/components/hive-table';
@@ -23,24 +23,29 @@ export default function Hives({ hives, locations }: Props) {
         <>
             <Head title="Úly" />
             <div className="space-y-8 p-4">
-                <div className="flex items-start justify-between gap-4">
-                    <Heading
-                        title="Úly"
-                        description="Přehled úlů a jejich poslední váhy."
-                    />
-                    <div className="flex gap-2">
-                        {hives.length > 0 && (
-                            <Button variant="outline" asChild>
-                                <Link href={labels()}>Štítky s QR</Link>
-                            </Button>
-                        )}
-                        {hives.length > 1 && (
-                            <Button variant="outline" asChild>
-                                <Link href={compare()}>Porovnat úly</Link>
-                            </Button>
-                        )}
-                    </div>
-                </div>
+                <PageHeader
+                    image="hive-management"
+                    title="Úly"
+                    description="Seznam úlů s poslední váhou. Úl tu přidáš nebo upravíš, vytiskneš štítky s QR kódem a porovnáš váhy více úlů."
+                    actions={
+                        <>
+                            <div className="flex gap-2">
+                                {hives.length > 0 && (
+                                    <Button variant="outline" asChild>
+                                        <Link href={labels()}>Štítky s QR</Link>
+                                    </Button>
+                                )}
+                                {hives.length > 1 && (
+                                    <Button variant="outline" asChild>
+                                        <Link href={compare()}>
+                                            Porovnat úly
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
+                        </>
+                    }
+                />
 
                 {canManage && (
                     <Card>

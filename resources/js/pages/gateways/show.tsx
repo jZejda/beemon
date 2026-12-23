@@ -21,6 +21,7 @@ import { store as storeChannel } from '@/routes/gateways/channels';
 import { show as showHive } from '@/routes/hives';
 import { index as ingestLog } from '@/routes/ingest-log';
 import type { Auth } from '@/types';
+import PageHeader from '@/components/page-header';
 
 type Channel = {
     id: number;
@@ -80,37 +81,43 @@ export default function GatewayShow({
         <>
             <Head title={gateway.name} />
             <div className="space-y-8 p-4">
-                <div className="space-y-1">
-                    <h2 className="text-xl font-semibold tracking-tight">
-                        {gateway.name}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Stanoviště: {gateway.location} · klíč{' '}
-                        <span className="font-mono">
-                            {gateway.api_key_hint}…
-                        </span>{' '}
-                        · naposledy vidět {dateTime(gateway.last_seen_at)}
-                        {gateway.battery_v != null &&
-                            ` · baterie ${Number(gateway.battery_v)} V`}
-                    </p>
-                    <div className="flex gap-2">
-                        {!gateway.active && (
-                            <Badge variant="secondary">vypnuto</Badge>
-                        )}
-                        {gateway.silent && (
-                            <Badge variant="destructive">bez signálu</Badge>
-                        )}
-                    </div>
-                    <Button variant="outline" size="sm" asChild>
-                        <Link
-                            href={ingestLog.url({
-                                query: { gateway: gateway.id },
-                            })}
-                        >
-                            Log měření
-                        </Link>
-                    </Button>
-                </div>
+                <PageHeader
+                    image="gateways"
+                    title={gateway.name}
+                    description={
+                        <>
+                            Stanoviště: {gateway.location} · klíč{' '}
+                            <span className="font-mono">
+                                {gateway.api_key_hint}…
+                            </span>{' '}
+                            · naposledy vidět {dateTime(gateway.last_seen_at)}
+                            {gateway.battery_v != null &&
+                                ` · baterie ${Number(gateway.battery_v)} V`}
+                        </>
+                    }
+                    actions={
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={ingestLog.url({
+                                    query: { gateway: gateway.id },
+                                })}
+                            >
+                                Log měření
+                            </Link>
+                        </Button>
+                    }
+                >
+                    {(!gateway.active || gateway.silent) && (
+                        <div className="flex gap-2">
+                            {!gateway.active && (
+                                <Badge variant="secondary">vypnuto</Badge>
+                            )}
+                            {gateway.silent && (
+                                <Badge variant="destructive">bez signálu</Badge>
+                            )}
+                        </div>
+                    )}
+                </PageHeader>
 
                 {newKey && <NewKey newKey={newKey} />}
                 <InputError message={errors.gateway} />

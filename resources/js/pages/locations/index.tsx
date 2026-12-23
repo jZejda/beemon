@@ -1,6 +1,6 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { LocationsMap } from '@/components/locations-map';
 import { Button } from '@/components/ui/button';
@@ -53,9 +53,10 @@ export default function Locations({ locations }: { locations: LocationRow[] }) {
         <>
             <Head title="Stanoviště" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="apiaries"
                     title="Stanoviště"
-                    description="Místa, kde stojí úly."
+                    description="Místa, kde stojí úly, na mapě i v seznamu. Stanoviště tu přidáš a upravíš jeho polohu."
                 />
 
                 <div className="space-y-2">

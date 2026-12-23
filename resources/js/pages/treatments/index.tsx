@@ -1,5 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { TargetFields } from '@/components/target-fields';
 import type { LocationWithHives } from '@/components/target-fields';
@@ -37,9 +37,10 @@ export default function Treatments({
         <>
             <Head title="Ošetření" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="treatments"
                     title="Ošetření"
-                    description="Léčení, krmení a další zásahy u včel. Jde zadávat i přes AI (MCP)."
+                    description="Léčení včelstev a údaje o použitých léčivech pro evidenci: šarže, dávka a ochranná lhůta. Zapsat jde i přes AI (MCP)."
                 />
 
                 {canManage && locations.length > 0 && (

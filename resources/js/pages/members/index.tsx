@@ -1,5 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,9 +33,10 @@ export default function Members({
         <>
             <Head title="Členové" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="members"
                     title="Členové včelařství"
-                    description="Kdo se sem může přihlásit a co smí."
+                    description="Kdo se do včelařství může přihlásit a co smí. Nového člena tu pozveš a přidělíš mu roli."
                 />
 
                 {canManage && (

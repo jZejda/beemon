@@ -1,5 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { TargetFields } from '@/components/target-fields';
 import type { LocationWithHives } from '@/components/target-fields';
@@ -38,9 +38,10 @@ export default function Harvests({
         <>
             <Head title="Med" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="honey-yield"
                     title="Vytočený med"
-                    description={`Letos celkem ${nf.format(total_this_year_kg)} kg. Záznamy jde zadávat i přes AI (MCP).`}
+                    description={`Kolik medu se vytočilo, z kterého úlu a kdy. Letos celkem ${nf.format(total_this_year_kg)} kg. Zapsat jde i přes AI (MCP).`}
                 />
 
                 {canManage && locations.length > 0 && (

@@ -1,5 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,9 +27,10 @@ export default function FrameSizes({ sizes }: { sizes: Size[] }) {
         <>
             <Head title="Rámkové míry" />
             <div className="max-w-2xl space-y-6 p-4">
-                <Heading
+                <PageHeader
+                    image="frame-management"
                     title="Rámkové míry"
-                    description="Zaškrtnuté se ve výběru u nástavků nabízejí jako první."
+                    description="Míry rámků, které ve včelařství používáš. Zaškrtnuté se u nástavků nabízejí jako první, chybějící si přidáš jako vlastní."
                 />
 
                 {canManage && (

@@ -1,5 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,9 +20,10 @@ export default function Tenants({ tenants }: { tenants: TenantRow[] }) {
         <>
             <Head title="Včelařství" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="tenant-management"
                     title="Včelařství"
-                    description="Správa platformy: zakládání včelařství a jejich vlastníků."
+                    description="Správa platformy: zakládání včelařství a jejich vlastníků. Tuto stránku vidí jen správce aplikace."
                 />
 
                 <Card>

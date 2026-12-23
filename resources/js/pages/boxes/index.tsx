@@ -2,7 +2,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import type { DragEvent } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -388,9 +388,10 @@ function Editor({
 
     return (
         <div className="space-y-6 p-4">
-            <Heading
+            <PageHeader
+                image="hive-boxes"
                 title="Nástavky"
-                description="Nástavek přetáhni na nové místo, na mobilu na něj ťukni a pak na „sem“. Dole je česno."
+                description="Jak jsou nástavky poskládané v úlech na stanovišti a co leží ve skladu. Nástavek přetáhni na nové místo, na mobilu na něj ťukni a pak na „sem“. Dole je česno."
             />
 
             <div className="flex flex-wrap items-end gap-3">

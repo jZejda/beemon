@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dateTime, kg } from '@/lib/format';
 import { dashboard } from '@/routes';
 import { show } from '@/routes/hives';
+import PageHeader from '@/components/page-header';
 
 type Alert = {
     id: number;
@@ -32,6 +33,11 @@ export default function Dashboard({ hives, alerts, stats }: Props) {
         <>
             <Head title="Přehled" />
             <div className="space-y-6 p-4">
+                <PageHeader
+                    image="dashboard"
+                    title="Přehled"
+                    description="Rychlý pohled na všechny úly: poslední váhy a upozornění na váhy bez signálu nebo prudký úbytek váhy."
+                />
                 {stats && (
                     <div className="grid gap-4 md:grid-cols-4">
                         <Stat title="Úlů" value={hives.length} />

@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { JournalForm } from '@/components/journal-form';
 import type { JournalFormData } from '@/components/journal-form';
 import { JournalList } from '@/components/journal-list';
@@ -45,9 +45,10 @@ export default function Journal({ entries, filters, form }: Props) {
         <>
             <Head title="Deník" />
             <div className="space-y-8 p-4">
-                <Heading
+                <PageHeader
+                    image="logbook"
                     title="Deník včelaře"
-                    description="Zásahy, ošetření, med a přesuny včelstev."
+                    description="Všechny zásahy u včelstev na jednom místě: prohlídky, krmení, ošetření, med i přesuny. Nový zápis přidáš nahoře, pod ním je historie od nejnovějších."
                 />
 
                 {canManage && (

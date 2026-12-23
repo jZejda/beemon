@@ -1,5 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,15 +39,18 @@ export default function Gateways({ gateways, locations }: Props) {
         <>
             <Head title="Brány" />
             <div className="space-y-8 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <Heading
-                        title="Brány"
-                        description="Jednotky na stanovištích, které posílají váhy z více úlů a teplotu s vlhkostí."
-                    />
-                    <Button variant="outline" asChild>
-                        <Link href={ingestLog()}>Log měření</Link>
-                    </Button>
-                </div>
+                <PageHeader
+                    image="gateways"
+                    title="Brány"
+                    description="Jednotky na stanovištích, které posílají váhy více úlů a teplotu s vlhkostí. Tady kanály přiřadíš k úlům a uvidíš, kdy se brány naposledy ozvaly."
+                    actions={
+                        <>
+                            <Button variant="outline" asChild>
+                                <Link href={ingestLog()}>Log měření</Link>
+                            </Button>
+                        </>
+                    }
+                />
 
                 {canManage && (
                     <Card>

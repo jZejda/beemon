@@ -8,7 +8,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { deltaKg, kg } from '@/lib/format';
@@ -75,27 +75,35 @@ export default function Season({
         <>
             <Head title={`Sezóna ${year}`} />
             <div className="space-y-8 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={`Sezóna ${year}`}
-                        description="Souhrn roku: vytočený med, ošetření a vývoj vah úlů."
-                    />
-                    <div className="flex flex-wrap gap-2">
-                        {availableYears.map((y) => (
-                            <Button
-                                key={y}
-                                size="sm"
-                                variant={y === year ? 'default' : 'outline'}
-                                asChild
-                            >
-                                <Link href={index.url({ query: { year: y } })}>
-                                    {y}
-                                </Link>
-                            </Button>
-                        ))}
-                    </div>
-                </div>
-
+                <PageHeader
+                    image="season"
+                    title={`Sezóna ${year}`}
+                    description="Souhrn roku: vytočený med, ošetření a vývoj vah úlů. Jiný rok přepneš tlačítky."
+                    actions={
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                {availableYears.map((y) => (
+                                    <Button
+                                        key={y}
+                                        size="sm"
+                                        variant={
+                                            y === year ? 'default' : 'outline'
+                                        }
+                                        asChild
+                                    >
+                                        <Link
+                                            href={index.url({
+                                                query: { year: y },
+                                            })}
+                                        >
+                                            {y}
+                                        </Link>
+                                    </Button>
+                                ))}
+                            </div>
+                        </>
+                    }
+                />
                 <div className="grid gap-4 md:grid-cols-4">
                     <Stat
                         title="Vytočeno celkem"
